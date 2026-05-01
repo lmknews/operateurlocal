@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Module 3 – Prix & Rentabilité | Opérateur Local™</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+    :root { --primary: #1a6d3f; --primary-dark: #0f4a2a; --primary-light: #e8f5e9; --accent: #f39c12; --danger: #e74c3c; --gray-100: #f8f9fa; --gray-300: #dee2e6; --gray-600: #6c757d; }
+    body { background: #f0f7f0; }
+    .session-bar { background: var(--primary-dark); color: white; padding: 0.6rem 1.5rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; align-items: center; }
+    .member-badge { background: rgba(255,255,255,0.15); padding: 0.3rem 0.8rem; border-radius: 30px; }
+    .sector-badge { background: var(--accent); color: #333; padding: 0.3rem 0.8rem; border-radius: 30px; font-weight: bold; }
+    .btn-bar { background: rgba(255,255,255,0.2); border: none; color: white; padding: 0.4rem 1rem; border-radius: 30px; cursor: pointer; }
+    .app-header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 1.2rem 2rem; }
+    .app-header h1 { font-size: 1.6rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .nav-module { display: flex; flex-wrap: wrap; background: white; border-bottom: 1px solid var(--gray-300); padding: 0 1rem; position: sticky; top: 0; z-index: 20; }
+    .nav-btn { background: transparent; border: none; padding: 0.9rem 1.3rem; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--gray-600); border-bottom: 3px solid transparent; }
+    .nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+    .container { max-width: 1300px; margin: 1.5rem auto; padding: 0 1rem; }
+    .tab-pane { display: none; animation: fade 0.25s; }
+    .tab-pane.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+    .card { background: white; border-radius: 24px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+    .card h2 { color: var(--primary-dark); font-size: 1.3rem; margin-bottom: 1rem; border-left: 4px solid var(--primary); padding-left: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .input-group { margin-bottom: 1rem; }
+    .input-group label { font-weight: 600; font-size: 0.8rem; color: var(--gray-600); display: block; margin-bottom: 0.3rem; }
+    input, select { width: 100%; padding: 0.6rem; border-radius: 14px; border: 1px solid #cbd5e0; }
+    .btn { padding: 0.5rem 1.2rem; border-radius: 40px; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.75rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .stat-card { background: var(--primary-light); border-radius: 20px; padding: 1rem; text-align: center; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--primary-dark); }
+    .chart-container { height: 260px; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.7rem; border-bottom: 1px solid var(--gray-300); text-align: left; font-size: 0.85rem; }
+    th { background: var(--gray-100); }
+    footer { text-align: center; padding: 1rem; color: var(--gray-600); font-size: 0.7rem; }
+    @media (max-width: 700px) { .nav-btn { padding: 0.7rem 0.8rem; font-size: 0.7rem; } .chart-container { height: 200px; } }
+  </style>
+</head>
+<body>
+
+<!-- BARRE SESSION -->
+<div class="session-bar">
+  <span>👤 <strong id="memberName">Commerçant</strong></span>
+  <span class="member-badge">🔑 <span id="memberCode">------</span></span>
+  <span class="sector-badge" id="sectorDisplay">Secteur: ---</span>
+  <div>
+    <button class="btn-bar" onclick="retourDashboard()">🏠 Dashboard</button>
+    <button class="btn-bar" onclick="deconnecter()">🚪 Déconnexion</button>
+  </div>
+</div>
+
+<div class="app-header">
+  <h1>📊 Module 3 – Prix & Rentabilité</h1>
+  <p>Coût de revient · Grille tarifaire · Marges · Seuil de rentabilité · KPI adaptés</p>
+</div>
+
+<div class="nav-module">
+  <button class="nav-btn active" data-tab="tab1">💰 Coût de revient</button>
+  <button class="nav-btn" data-tab="tab2">🏷️ Grille tarifaire</button>
+  <button class="nav-btn" data-tab="tab3">📈 Marge & rentabilité</button>
+  <button class="nav-btn" data-tab="tab4">⚖️ Seuil rentabilité</button>
+  <button class="nav-btn" data-tab="tab5">🎯 KPI hebdomadaire</button>
+</div>
+
+<div class="container">
+  <!-- 1. COÛT DE REVIENT -->
+  <div id="tab1" class="tab-pane active">
+    <div class="card">
+      <h2>📦 Calculateur de coût de revient</h2>
+      <div class="grid-2">
+        <div>
+          <div class="input-group"><label>Matières premières (FCFA)</label><input type="number" id="cr-mp" value="2500" step="100"></div>
+          <div class="input-group"><label>Main d'œuvre directe (FCFA)</label><input type="number" id="cr-mo" value="800" step="50"></div>
+          <div class="input-group"><label>Charges variables (emballage, électricité)</label><input type="number" id="cr-cv" value="300" step="50"></div>
+          <div class="input-group"><label>Charges fixes mensuelles (FCFA)</label><input type="number" id="cr-cf" value="150000" step="10000"></div>
+          <div class="input-group"><label>Unités produites par mois</label><input type="number" id="cr-unites" value="500" step="10"></div>
+        </div>
+        <div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-value" id="cr-coutvar">0</div><div>Coût variable unitaire</div></div>
+            <div class="stat-card"><div class="stat-value" id="cr-coutfix">0</div><div>Charge fixe unitaire</div></div>
+            <div class="stat-card"><div class="stat-value" id="cr-couttotal">0</div><div>Coût de revient unitaire</div></div>
+          </div>
+          <div class="input-group"><label>Prix de vente souhaité (FCFA)</label><input type="number" id="cr-pv" value="4500" step="100"></div>
+          <div class="stat-card" style="background:#fff0db;"><div class="stat-value" id="cr-margeunitaire">0</div><div>Marge unitaire brute (FCFA)</div></div>
+          <div style="display: flex; gap: 0.8rem; margin-top: 1rem;">
+            <button class="btn btn-primary" onclick="saveCostParams()">💾 Sauvegarder paramètres</button>
+            <button class="btn btn-outline" onclick="exportTabPDF('tab1', 'Cout_revient.pdf')">📄 Export PDF</button>
+          </div>
+          <div id="sectorAdviceCost" style="margin-top: 1rem; font-size: 0.8rem; color: var(--primary-dark); background: #fef9e6; padding: 0.5rem; border-radius: 16px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. GRILLE TARIFAIRE -->
+  <div id="tab2" class="tab-pane">
+    <div class="card">
+      <h2>🏷️ Grille tarifaire par produit</h2>
+      <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" onclick="ajouterProduit()">+ Ajouter produit</button>
+        <button class="btn btn-outline" onclick="exportTabPDF('tab2', 'Grille_tarifaire.pdf')">📄 Export PDF</button>
+        <button class="btn btn-outline" onclick="saveCatalogue()">💾 Sauvegarder catalogue</button>
+      </div>
+      <div class="table-wrapper" style="overflow-x: auto;">
+        <table id="tarifTable">
+          <thead><tr><th>Produit</th><th>Coût revient (FCFA)</th><th>Marge souhaitée (%)</th><th>Prix conseillé (FCFA)</th><th>Marge réelle (FCFA)</th><th></th></thead>
+          <tbody id="tarifBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MARGE & RENTABILITÉ -->
+  <div id="tab3" class="tab-pane">
+    <div class="card">
+      <h2>📈 Analyse de marge (brute / nette / taux)</h2>
+      <div class="grid-2">
+        <div>
+          <div class="input-group"><label>Chiffre d'affaires (FCFA)</label><input type="number" id="marge-ca" value="2500000" step="50000"></div>
+          <div class="input-group"><label>Coût d'achat des marchandises / MP (FCFA)</label><input type="number" id="marge-cout" value="1200000" step="50000"></div>
+          <div class="input-group"><label>Charges variables (FCFA)</label><input type="number" id="marge-cv" value="300000" step="20000"></div>
+          <div class="input-group"><label>Charges fixes (FCFA)</label><input type="number" id="marge-cf" value="400000" step="20000"></div>
+          <button class="btn btn-outline" onclick="saveMarginParams()">💾 Sauvegarder analyse</button>
+        </div>
+        <div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-value" id="marge-brute">0</div><div>Marge brute (FCFA)</div></div>
+            <div class="stat-card"><div class="stat-value" id="taux-brute">0%</div><div>Taux de marge brute</div></div>
+            <div class="stat-card"><div class="stat-value" id="marge-nette">0</div><div>Résultat net (FCFA)</div></div>
+            <div class="stat-card"><div class="stat-value" id="taux-nette">0%</div><div>Rentabilité nette</div></div>
+          </div>
+          <div class="chart-container"><canvas id="marginChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. SEUIL DE RENTABILITÉ -->
+  <div id="tab4" class="tab-pane">
+    <div class="card">
+      <h2>⚖️ Simulateur seuil de rentabilité (point mort)</h2>
+      <div class="grid-2">
+        <div>
+          <div class="input-group"><label>Charges fixes totales mensuelles (FCFA)</label><input type="number" id="sr-cf" value="600000" step="50000"></div>
+          <div class="input-group"><label>Prix de vente unitaire (FCFA)</label><input type="number" id="sr-pv" value="5000" step="500"></div>
+          <div class="input-group"><label>Coût variable unitaire (FCFA)</label><input type="number" id="sr-cvu" value="2800" step="200"></div>
+          <button class="btn btn-outline" onclick="saveSeuilParams()">💾 Sauvegarder</button>
+        </div>
+        <div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-value" id="sr-margeuc">0</div><div>Marge sur coût variable unitaire</div></div>
+            <div class="stat-card"><div class="stat-value" id="sr-seuilqte">0</div><div>Quantité à vendre (seuil)</div></div>
+            <div class="stat-card"><div class="stat-value" id="sr-seuilca">0</div><div>Chiffre d'affaires seuil</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-container"><canvas id="breakevenChart"></canvas></div>
+      <div id="sr-advice" style="margin-top: 1rem; padding: 0.8rem; background: #fef9e6; border-radius: 16px;"></div>
+    </div>
+  </div>
+
+  <!-- 5. KPI HEBDOMADAIRE -->
+  <div id="tab5" class="tab-pane">
+    <div class="card">
+      <h2>🎯 Tableau de bord KPI hebdomadaire</h2>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" onclick="resetCurrentKPI()">🔄 Réinitialiser cette semaine</button>
+        <button class="btn btn-outline" onclick="exportTabPDF('tab5', 'KPI_hebdo.pdf')">📄 Exporter rapport KPI</button>
+        <button class="btn btn-outline" onclick="saveWeekKPI()">💾 Sauvegarder la semaine</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="input-group"><label>Chiffre d'affaires (FCFA)</label><input type="number" id="kpi-ca" value="0" step="10000"></div>
+          <div class="input-group"><label>Nombre de clients</label><input type="number" id="kpi-clients" value="0" step="1"></div>
+          <div class="input-group"><label>Nombre de transactions</label><input type="number" id="kpi-transactions" value="0" step="1"></div>
+          <div class="input-group"><label>Dépenses marketing (FCFA)</label><input type="number" id="kpi-marketing" value="0" step="5000"></div>
+        </div>
+        <div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-value" id="kpi-paniermoyen">0</div><div>Panier moyen (FCFA)</div></div>
+            <div class="stat-card"><div class="stat-value" id="kpi-conversion">0%</div><div>Taux de conversion (%)</div></div>
+            <div class="stat-card"><div class="stat-value" id="kpi-romi">0%</div><div>ROI marketing</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-container"><canvas id="kpiChart"></canvas></div>
+      <div class="table-wrapper" style="margin-top: 1rem;">
+        <table id="kpiHistoryTable">
+          <thead><tr><th>Semaine</th><th>CA</th><th>Clients</th><th>Panier moyen</th></thead>
+          <tbody id="kpiHistoryBody"></tbody>
+        </td>
+      </div>
+    </div>
+  </div>
+  <footer>Module 3 – Opérateur Local™ | Données sauvegardées automatiquement</footer>
+</div>
+
+<script>
+  // ========== 0. VÉRIFICATION SESSION ==========
+  (function() {
+    const sessionData = localStorage.getItem('op_local_session');
+    if (!sessionData) { window.location.href = 'index.html'; return; }
+    try {
+      const session = JSON.parse(sessionData);
+      if (Date.now() > session.expires) { localStorage.removeItem('op_local_session'); window.location.href = 'index.html'; }
+    } catch(e) { window.location.href = 'index.html'; }
+  })();
+
+  // ========== 1. RÉCUPÉRATION SECTEUR & NOM ==========
+  let currentSector = null;
+  let memberName = "Commerçant";
+  let memberCode = "------";
+  try {
+    const session = JSON.parse(localStorage.getItem('op_local_session'));
+    if (session && session.code) {
+      const membres = JSON.parse(localStorage.getItem('op_membres_securise') || '{}');
+      const membre = membres[session.code];
+      if (membre) { memberName = membre.nom || memberName; currentSector = membre.secteur; }
+      memberCode = session.code;
+    }
+  } catch(e) {}
+  document.getElementById('memberName').innerText = memberName;
+  document.getElementById('memberCode').innerText = memberCode;
+  const secteurLabels = { 'restaurant':'🍔 Restaurant','friperie':'👕 Friperie','boutique':'🏪 Boutique','mobilemoney':'💸 Mobile Money','coiffure':'💇 Coiffure','ecommerce':'🛒 E-commerce' };
+  const sectorDisplay = (currentSector && secteurLabels[currentSector]) ? secteurLabels[currentSector] : (currentSector || 'Générique');
+  document.getElementById('sectorDisplay').innerHTML = `🏷️ ${sectorDisplay}`;
+
+  // Conseils sectoriels
+  const sectorAdviceCost = {
+    'restaurant': "💡 Pour un restaurant, surveillez le coût des matières premières (souvent 30-40% du prix de vente).",
+    'friperie': "💡 En friperie, le coût d'achat est bas mais incluez le lavage/retouche dans vos charges variables.",
+    'boutique': "💡 N'oubliez pas d'intégrer les frais de transport et d'emballage dans le coût variable."
+  };
+  if (currentSector && sectorAdviceCost[currentSector])
+    document.getElementById('sectorAdviceCost').innerHTML = sectorAdviceCost[currentSector];
+  else document.getElementById('sectorAdviceCost').innerHTML = "💡 Personnalisez vos coûts pour mieux fixer vos prix.";
+
+  // ========== 2. CHARGEMENT / SAUVEGARDE DES PARAMÈTRES ==========
+  function saveCostParams() {
+    const params = {
+      mp: document.getElementById('cr-mp').value, mo: document.getElementById('cr-mo').value,
+      cv: document.getElementById('cr-cv').value, cf: document.getElementById('cr-cf').value,
+      unites: document.getElementById('cr-unites').value, pv: document.getElementById('cr-pv').value
+    };
+    localStorage.setItem('module3_costParams', JSON.stringify(params));
+    updateCoutRevient();
+    alert("Paramètres de coût sauvegardés.");
+  }
+  function loadCostParams() {
+    const saved = localStorage.getItem('module3_costParams');
+    if (saved) {
+      const p = JSON.parse(saved);
+      if (p.mp) document.getElementById('cr-mp').value = p.mp;
+      if (p.mo) document.getElementById('cr-mo').value = p.mo;
+      if (p.cv) document.getElementById('cr-cv').value = p.cv;
+      if (p.cf) document.getElementById('cr-cf').value = p.cf;
+      if (p.unites) document.getElementById('cr-unites').value = p.unites;
+      if (p.pv) document.getElementById('cr-pv').value = p.pv;
+    }
+    updateCoutRevient();
+  }
+
+  function updateCoutRevient() {
+    let mp = parseFloat(document.getElementById('cr-mp').value) || 0;
+    let mo = parseFloat(document.getElementById('cr-mo').value) || 0;
+    let cv = parseFloat(document.getElementById('cr-cv').value) || 0;
+    let cf = parseFloat(document.getElementById('cr-cf').value) || 0;
+    let qte = parseFloat(document.getElementById('cr-unites').value) || 1;
+    let pv = parseFloat(document.getElementById('cr-pv').value) || 0;
+    let coutVarUnit = mp + mo + cv;
+    let coutFixUnit = cf / qte;
+    let coutRevientUnit = coutVarUnit + coutFixUnit;
+    let margeUnit = pv - coutRevientUnit;
+    document.getElementById('cr-coutvar').innerText = coutVarUnit.toLocaleString();
+    document.getElementById('cr-coutfix').innerText = coutFixUnit.toLocaleString();
+    document.getElementById('cr-couttotal').innerText = coutRevientUnit.toLocaleString();
+    document.getElementById('cr-margeunitaire').innerText = margeUnit.toLocaleString();
+  }
+
+  // ========== 3. GRILLE TARIFAIRE ==========
+  let catalogue = JSON.parse(localStorage.getItem('module3_catalogue')) || [
+    { id: 1, nom: "Pâte à beignet", coutRevient: 850, margeSouhaitee: 45 },
+    { id: 2, nom: "Jus bissap (litre)", coutRevient: 400, margeSouhaitee: 50 }
+  ];
+  function saveCatalogue() { localStorage.setItem('module3_catalogue', JSON.stringify(catalogue)); renderTarif(); }
+  function renderTarif() {
+    const tbody = document.getElementById('tarifBody');
+    tbody.innerHTML = '';
+    catalogue.forEach(p => {
+      const prixConseille = p.coutRevient * (1 + p.margeSouhaitee / 100);
+      const margeReelle = prixConseille - p.coutRevient;
+      const row = tbody.insertRow();
+      row.insertCell(0).innerHTML = `<input type="text" value="${escapeHtml(p.nom)}" onchange="updateProduct(${p.id},'nom',this.value)">`;
+      row.insertCell(1).innerHTML = `<input type="number" value="${p.coutRevient}" onchange="updateProduct(${p.id},'coutRevient',this.value)">`;
+      row.insertCell(2).innerHTML = `<input type="number" value="${p.margeSouhaitee}" step="1" onchange="updateProduct(${p.id},'margeSouhaitee',this.value)">`;
+      row.insertCell(3).innerText = Math.round(prixConseille).toLocaleString();
+      row.insertCell(4).innerText = Math.round(margeReelle).toLocaleString();
+      row.insertCell(5).innerHTML = `<button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑️</button>`;
+    });
+  }
+  window.updateProduct = (id, field, value) => {
+    const p = catalogue.find(p => p.id === id);
+    if (p) { p[field] = parseFloat(value) || (field === 'nom' ? value : 0); saveCatalogue(); }
+  };
+  window.deleteProduct = (id) => { catalogue = catalogue.filter(p => p.id !== id); saveCatalogue(); };
+  function ajouterProduit() { catalogue.push({ id: Date.now(), nom: "Nouveau produit", coutRevient: 500, margeSouhaitee: 40 }); saveCatalogue(); }
+
+  // ========== 4. MARGE & RENTABILITÉ ==========
+  let marginChart = null;
+  function updateMarge() {
+    let ca = parseFloat(document.getElementById('marge-ca').value) || 0;
+    let coutAchat = parseFloat(document.getElementById('marge-cout').value) || 0;
+    let chargesVar = parseFloat(document.getElementById('marge-cv').value) || 0;
+    let chargesFix = parseFloat(document.getElementById('marge-cf').value) || 0;
+    let margeBrute = ca - coutAchat;
+    let tauxBrut = ca ? (margeBrute / ca * 100) : 0;
+    let resultatNet = margeBrute - chargesVar - chargesFix;
+    let tauxNet = ca ? (resultatNet / ca * 100) : 0;
+    document.getElementById('marge-brute').innerText = margeBrute.toLocaleString();
+    document.getElementById('taux-brute').innerText = tauxBrut.toFixed(1)+'%';
+    document.getElementById('marge-nette').innerText = resultatNet.toLocaleString();
+    document.getElementById('taux-nette').innerText = tauxNet.toFixed(1)+'%';
+    if (marginChart) marginChart.destroy();
+    const ctx = document.getElementById('marginChart').getContext('2d');
+    marginChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: ['Marge brute', 'Résultat net'], datasets: [{ label: 'Montant (FCFA)', data: [margeBrute, resultatNet], backgroundColor: ['#1a6d3f', '#f39c12'] }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+  function saveMarginParams() {
+    const params = {
+      ca: document.getElementById('marge-ca').value, cout: document.getElementById('marge-cout').value,
+      cv: document.getElementById('marge-cv').value, cf: document.getElementById('marge-cf').value
+    };
+    localStorage.setItem('module3_marginParams', JSON.stringify(params));
+    alert("Paramètres de marge sauvegardés.");
+  }
+  function loadMarginParams() {
+    const saved = localStorage.getItem('module3_marginParams');
+    if (saved) {
+      const p = JSON.parse(saved);
+      if (p.ca) document.getElementById('marge-ca').value = p.ca;
+      if (p.cout) document.getElementById('marge-cout').value = p.cout;
+      if (p.cv) document.getElementById('marge-cv').value = p.cv;
+      if (p.cf) document.getElementById('marge-cf').value = p.cf;
+    }
+    updateMarge();
+  }
+
+  // ========== 5. SEUIL DE RENTABILITÉ ==========
+  let breakevenChart = null;
+  function updateSeuil() {
+    let cf = parseFloat(document.getElementById('sr-cf').value) || 0;
+    let pv = parseFloat(document.getElementById('sr-pv').value) || 1;
+    let cvu = parseFloat(document.getElementById('sr-cvu').value) || 0;
+    let margeUC = pv - cvu;
+    let seuilQte = margeUC > 0 ? cf / margeUC : 0;
+    let seuilCA = seuilQte * pv;
+    document.getElementById('sr-margeuc').innerText = margeUC.toLocaleString();
+    document.getElementById('sr-seuilqte').innerText = Math.ceil(seuilQte).toLocaleString();
+    document.getElementById('sr-seuilca').innerText = Math.ceil(seuilCA).toLocaleString();
+    let advice = seuilQte > 0 ? `💡 Pour atteindre la rentabilité, vous devez vendre au moins ${Math.ceil(seuilQte)} unités (soit ${Math.ceil(seuilCA).toLocaleString()} FCFA de CA).` : "Marge unitaire négative, révisez vos prix ou coûts.";
+    document.getElementById('sr-advice').innerHTML = advice;
+    if (breakevenChart) breakevenChart.destroy();
+    const ctx = document.getElementById('breakevenChart').getContext('2d');
+    breakevenChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: ['Charges fixes', 'CA seuil'], datasets: [{ label: 'Montant (FCFA)', data: [cf, seuilCA], backgroundColor: ['#e74c3c', '#1a6d3f'] }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+  function saveSeuilParams() {
+    const params = { cf: document.getElementById('sr-cf').value, pv: document.getElementById('sr-pv').value, cvu: document.getElementById('sr-cvu').value };
+    localStorage.setItem('module3_seuilParams', JSON.stringify(params));
+    alert("Paramètres du seuil sauvegardés.");
+  }
+  function loadSeuilParams() {
+    const saved = localStorage.getItem('module3_seuilParams');
+    if (saved) {
+      const p = JSON.parse(saved);
+      if (p.cf) document.getElementById('sr-cf').value = p.cf;
+      if (p.pv) document.getElementById('sr-pv').value = p.pv;
+      if (p.cvu) document.getElementById('sr-cvu').value = p.cvu;
+    }
+    updateSeuil();
+  }
+
+  // ========== 6. KPI HEBDOMADAIRE ==========
+  let kpiChart = null;
+  let kpiHistory = JSON.parse(localStorage.getItem('module3_kpiHistory')) || [];
+  function updateKPI() {
+    let ca = parseFloat(document.getElementById('kpi-ca').value) || 0;
+    let clients = parseFloat(document.getElementById('kpi-clients').value) || 0;
+    let transactions = parseFloat(document.getElementById('kpi-transactions').value) || 0;
+    let marketing = parseFloat(document.getElementById('kpi-marketing').value) || 0;
+    let panierMoyen = clients ? ca / clients : 0;
+    let tauxConv = transactions ? (clients / transactions) * 100 : 0;
+    let romi = marketing ? ((ca - marketing) / marketing) * 100 : 0;
+    document.getElementById('kpi-paniermoyen').innerText = panierMoyen.toLocaleString();
+    document.getElementById('kpi-conversion').innerText = tauxConv.toFixed(1)+'%';
+    document.getElementById('kpi-romi').innerText = romi.toFixed(1)+'%';
+    if (kpiChart) kpiChart.destroy();
+    const ctx = document.getElementById('kpiChart').getContext('2d');
+    kpiChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: ['CA (kFCFA)', 'Panier moyen (FCFA)', 'ROI (%)'], datasets: [{ label: 'Valeurs actuelles', data: [ca/1000, panierMoyen, romi], borderColor: '#1a6d3f', backgroundColor: 'rgba(26,109,63,0.1)', fill: true }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+  function saveWeekKPI() {
+    let ca = parseFloat(document.getElementById('kpi-ca').value) || 0;
+    let clients = parseFloat(document.getElementById('kpi-clients').value) || 0;
+    let weekStr = `S${Math.ceil((new Date() - new Date(new Date().getFullYear(),0,1)) / (7*24*3600000))}`;
+    let existing = kpiHistory.find(k => k.week === weekStr);
+    if (existing) { existing.ca = ca; existing.clients = clients; existing.panier = clients ? ca/clients : 0; }
+    else { kpiHistory.push({ week: weekStr, ca: ca, clients: clients, panier: clients ? ca/clients : 0 }); }
+    if (kpiHistory.length > 12) kpiHistory.shift();
+    localStorage.setItem('module3_kpiHistory', JSON.stringify(kpiHistory));
+    renderKPIHistory();
+    alert('Semaine sauvegardée');
+  }
+  function renderKPIHistory() {
+    const body = document.getElementById('kpiHistoryBody');
+    body.innerHTML = '';
+    kpiHistory.slice().reverse().forEach(k => {
+      const row = body.insertRow();
+      row.insertCell(0).innerText = k.week;
+      row.insertCell(1).innerText = k.ca.toLocaleString();
+      row.insertCell(2).innerText = k.clients;
+      row.insertCell(3).innerText = Math.round(k.panier).toLocaleString();
+    });
+  }
+  function resetCurrentKPI() {
+    document.getElementById('kpi-ca').value = 0;
+    document.getElementById('kpi-clients').value = 0;
+    document.getElementById('kpi-transactions').value = 0;
+    document.getElementById('kpi-marketing').value = 0;
+    updateKPI();
+  }
+
+  // ========== 7. UTILITAIRES ==========
+  function exportTabPDF(elementId, filename) {
+    const element = document.getElementById(elementId);
+    html2pdf().set({ margin: 0.5, filename: `${filename.replace('.pdf','')}_${sectorDisplay}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(element).save();
+  }
+  // 🛡️ Fonction escapeHtml améliorée : protège &, <, >, ", '
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>"']/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      if (m === '"') return '&quot;';
+      if (m === "'") return '&#39;';
+      return m;
+    });
+  }
+  function retourDashboard() { if (window.parent !== window) window.parent.postMessage('fermerModal', '*'); else window.location.href = 'index.html'; }
+  function deconnecter() { localStorage.removeItem('op_local_session'); if (window.parent !== window) window.parent.location.reload(); else window.location.href = 'index.html'; }
+
+  // ========== 8. NAVIGATION & INIT ==========
+  function activateTab(tabId) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add('active');
+    if (tabId === 'tab1') updateCoutRevient();
+    if (tabId === 'tab3') updateMarge();
+    if (tabId === 'tab4') updateSeuil();
+    if (tabId === 'tab5') updateKPI();
+  }
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => { const tab = btn.getAttribute('data-tab'); if(tab) activateTab(tab); });
+  });
+
+  // Chargement des paramètres et des écouteurs
+  loadCostParams();
+  loadMarginParams();
+  loadSeuilParams();
+  renderTarif();
+  updateMarge();
+  updateSeuil();
+  updateKPI();
+  renderKPIHistory();
+  document.getElementById('cr-mp')?.addEventListener('input', updateCoutRevient);
+  document.getElementById('cr-mo')?.addEventListener('input', updateCoutRevient);
+  document.getElementById('cr-cv')?.addEventListener('input', updateCoutRevient);
+  document.getElementById('cr-cf')?.addEventListener('input', updateCoutRevient);
+  document.getElementById('cr-unites')?.addEventListener('input', updateCoutRevient);
+  document.getElementById('cr-pv')?.addEventListener('input', updateCoutRevient);
+  document.getElementById('marge-ca')?.addEventListener('input', updateMarge);
+  document.getElementById('marge-cout')?.addEventListener('input', updateMarge);
+  document.getElementById('marge-cv')?.addEventListener('input', updateMarge);
+  document.getElementById('marge-cf')?.addEventListener('input', updateMarge);
+  document.getElementById('sr-cf')?.addEventListener('input', updateSeuil);
+  document.getElementById('sr-pv')?.addEventListener('input', updateSeuil);
+  document.getElementById('sr-cvu')?.addEventListener('input', updateSeuil);
+  document.getElementById('kpi-ca')?.addEventListener('input', updateKPI);
+  document.getElementById('kpi-clients')?.addEventListener('input', updateKPI);
+  document.getElementById('kpi-transactions')?.addEventListener('input', updateKPI);
+  document.getElementById('kpi-marketing')?.addEventListener('input', updateKPI);
+</script>
+</body>
+</html>

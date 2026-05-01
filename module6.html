@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Module 6 – Croissance & Expansion | Opérateur Local™</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+    :root {
+      --primary: #1a6d3f;
+      --primary-dark: #0f4a2a;
+      --primary-light: #e8f5e9;
+      --accent: #f39c12;
+      --danger: #e74c3c;
+      --gray-100: #f8f9fa;
+      --gray-300: #dee2e6;
+      --gray-600: #6c757d;
+      --gray-800: #343a40;
+    }
+    body {
+      background: #f0f7f0;
+    }
+    .app-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 1.2rem 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .app-header h1 {
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .sector-badge {
+      background: var(--accent);
+      color: #2d2d2d;
+      padding: 0.2rem 0.8rem;
+      border-radius: 50px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      margin-left: 1rem;
+    }
+    .nav-module {
+      display: flex;
+      flex-wrap: wrap;
+      background: white;
+      border-bottom: 1px solid var(--gray-300);
+      padding: 0 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      padding: 0.9rem 1.3rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--gray-600);
+      border-bottom: 3px solid transparent;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .container {
+      max-width: 1300px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+    .tab-pane {
+      display: none;
+      animation: fade 0.25s ease;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(6px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      color: var(--primary-dark);
+      font-size: 1.3rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 1rem;
+    }
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-success { background: var(--accent); color: white; }
+    .input-group {
+      margin-bottom: 1rem;
+    }
+    .input-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--gray-600);
+      margin-bottom: 0.3rem;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.7rem 0.8rem;
+      border-radius: 14px;
+      border: 1px solid #cbd5e0;
+      font-size: 0.9rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .score-card {
+      background: linear-gradient(135deg, #fef9e6, #fff6e0);
+      border-radius: 24px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .score-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .progress {
+      background: var(--gray-300);
+      border-radius: 20px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      background: var(--primary);
+      height: 100%;
+      width: 0%;
+    }
+    .timeline-item {
+      display: flex;
+      gap: 1rem;
+      padding: 1rem;
+      border-left: 3px solid var(--primary);
+      margin-bottom: 1rem;
+      background: var(--primary-light);
+      border-radius: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .timeline-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--primary);
+    }
+    .stats-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+    .stat-card {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-radius: 20px;
+      flex: 1;
+      text-align: center;
+    }
+    .chart-container {
+      max-width: 250px;
+      margin: 1rem auto;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      color: var(--gray-600);
+      font-size: 0.7rem;
+    }
+    @media (max-width: 700px) {
+      .nav-btn { padding: 0.7rem 0.8rem; font-size: 0.7rem; }
+      .timeline-item { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>🚀 Module 6 – Croissance & Expansion
+    <span class="sector-badge" id="sectorDisplay">Chargement...</span>
+  </h1>
+  <p>Plan de développement 6 mois · Étude 2e point de vente · Guide vente en ligne adapté</p>
+</div>
+
+<div class="nav-module">
+  <button class="nav-btn active" data-tab="tab1">📈 Plan 6 mois</button>
+  <button class="nav-btn" data-tab="tab2">🏪 Étude 2e point de vente</button>
+  <button class="nav-btn" data-tab="tab3">🛒 Guide vente en ligne</button>
+</div>
+
+<div class="container">
+
+  <!-- ========== ONGLET 1 : PLAN DE DÉVELOPPEMENT 6 MOIS ========== -->
+  <div id="tab1" class="tab-pane active">
+    <div class="card">
+      <h2>📈 Plan de développement stratégique (6 mois)</h2>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" id="addMonthGoal">+ Ajouter un objectif</button>
+        <button class="btn btn-outline" id="exportPlanPDF">📄 Exporter plan PDF</button>
+        <button class="btn btn-outline" id="resetPlanBtn">🔄 Réinitialiser statuts</button>
+        <button class="btn btn-outline" id="savePlanBtn">💾 Sauvegarder plan</button>
+      </div>
+      <div id="timelineContainer"></div>
+      <div class="stats-group">
+        <div class="stat-card"><div class="score-value" id="planProgressPercent">0%</div><div>Avancement</div></div>
+        <div class="stat-card"><div class="score-value" id="planCompletedCount">0</div><div>Objectifs atteints</div></div>
+      </div>
+      <div class="progress"><div class="progress-bar" id="planProgressBar"></div></div>
+      <div class="chart-container">
+        <canvas id="planChart" width="200" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ONGLET 2 : ÉTUDE 2e POINT DE VENTE (SCORING) ========== -->
+  <div id="tab2" class="tab-pane">
+    <div class="card">
+      <h2>🏪 Template étude – 2e point de vente</h2>
+      <p>Évaluez la viabilité d'une nouvelle implantation avec scoring multi-critères et estimation de marge.</p>
+      <div class="grid-2">
+        <div>
+          <div class="input-group"><label>📍 Zone / Quartier cible</label><input type="text" id="siteZone" placeholder="Ex: Marché central, avenue ..."></div>
+          <div class="input-group"><label>📊 Flux de passage estimé (piétons/jour)</label><input type="range" id="trafficRange" min="0" max="5000" step="100" value="2500"><span id="trafficValue">2500</span></div>
+          <div class="input-group"><label>🏪 Concurrence (1=très forte, 5=faible)</label><input type="range" id="competRange" min="1" max="5" step="0.5" value="3"><span id="competValue">3.0</span></div>
+          <div class="input-group"><label>💰 Loyer mensuel estimé (FCFA)</label><input type="number" id="rentAmount" value="250000" step="50000"></div>
+        </div>
+        <div>
+          <div class="input-group"><label>👥 Population cible (clients potentiels)</label><input type="range" id="popRange" min="0" max="20000" step="500" value="8000"><span id="popValue">8000</span></div>
+          <div class="input-group"><label>🚗 Accessibilité / stationnement (1=mauvais,5=excellent)</label><input type="range" id="accessRange" min="1" max="5" step="0.5" value="3.5"><span id="accessValue">3.5</span></div>
+          <div class="input-group"><label>📈 Potentiel de croissance zone (1=faible,5=fort)</label><input type="range" id="growthRange" min="1" max="5" step="0.5" value="4"><span id="growthValue">4.0</span></div>
+          <div class="input-group"><label>🔧 Coût d'aménagement (FCFA)</label><input type="number" id="setupCost" value="1500000" step="100000"></div>
+        </div>
+      </div>
+      <div class="score-card" style="margin-top: 1.5rem;">
+        <div style="font-size: 1rem;">🏆 SCORE GLOBAL D'EXPANSION</div>
+        <div class="score-value" id="finalScore">0 / 100</div>
+        <div id="scoreVerdict" style="font-weight: bold; margin-top: 0.5rem;"></div>
+        <div class="progress" style="margin-top: 0.8rem;"><div class="progress-bar" id="scoreBar" style="width:0%"></div></div>
+        <div id="marginEstimate" style="margin-top: 0.8rem; font-size: 0.8rem; color: var(--gray-600);"></div>
+      </div>
+      <div style="margin-top: 1rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+        <button class="btn btn-primary" id="calcScoringBtn">📊 Recalculer le score</button>
+        <button class="btn btn-success" id="exportStudyPDF">📑 Exporter étude PDF</button>
+        <button class="btn btn-outline" id="resetStudyBtn">🔄 Réinitialiser</button>
+        <button class="btn btn-outline" id="saveStudyBtn">💾 Sauvegarder étude</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ONGLET 3 : GUIDE VENTE EN LIGNE ========== -->
+  <div id="tab3" class="tab-pane">
+    <div class="card">
+      <h2>🛒 Guide pratique – Vente en ligne</h2>
+      <div class="grid-2">
+        <div>
+          <div class="input-group"><label>📱 Plateforme utilisée (WhatsApp, Instagram, Site)</label><input type="text" id="onlinePlatform" placeholder="Ex: WhatsApp Business + Instagram"></div>
+          <div class="input-group"><label>🎯 Produits à vendre en ligne</label><textarea id="onlineProducts" rows="2" placeholder="Listez vos produits phares"></textarea></div>
+          <div class="input-group"><label>📦 Moyen de livraison</label><input type="text" id="deliveryMethod" placeholder="Ex: Moto-livreur / Click & Collect"></div>
+        </div>
+        <div>
+          <div class="input-group"><label>💰 Chiffre d'affaires en ligne (objectif mensuel FCFA)</label><input type="number" id="onlineTarget" value="500000" step="50000"></div>
+          <div class="input-group"><label>📢 Budget marketing digital / mois</label><input type="number" id="onlineMarketing" value="75000" step="10000"></div>
+          <button class="btn btn-primary" id="printOnlineGuide">🖨️ Générer guide PDF</button>
+          <button class="btn btn-outline" id="saveOnlineGuide">💾 Sauvegarder</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 1rem; background: #f0fdf4;">
+        <h3 style="color: var(--primary);">💡 Checklist indispensable (personnalisable)</h3>
+        <div id="dynamicChecklist"></div>
+        <button class="btn btn-outline btn-sm" id="addChecklistItem" style="margin-top: 0.5rem;">+ Ajouter un point</button>
+      </div>
+    </div>
+  </div>
+  <footer>Module 6 – Opérateur Local™ | Données sauvegardées automatiquement</footer>
+</div>
+
+<script>
+  // ---------- RÉCUPÉRATION DU SECTEUR ET DU NOM COMMERCANT ----------
+  let currentSector = null;
+  let memberName = "Commerçant";
+  try {
+    const session = JSON.parse(localStorage.getItem('op_local_session'));
+    if (session && session.code) {
+      const membres = JSON.parse(localStorage.getItem('op_membres_securise'));
+      if (membres && membres[session.code]) {
+        currentSector = membres[session.code].secteur;
+        memberName = membres[session.code].nom || memberName;
+      }
+    }
+  } catch(e) {}
+
+  const sectorLabels = {
+    'restaurant': 'Restaurant', 'friperie': 'Friperie', 'boutique': 'Boutique',
+    'mobilemoney': 'Mobile Money', 'coiffure': 'Coiffure', 'ecommerce': 'E-commerce',
+    'boulangerie': 'Boulangerie', 'pharmacie': 'Pharmacie', 'couture': 'Couture'
+  };
+  const sectorDisplay = (currentSector && sectorLabels[currentSector]) ? sectorLabels[currentSector] : (currentSector || 'Générique');
+  document.getElementById('sectorDisplay').innerHTML = `🏷️ ${sectorDisplay}`;
+
+  // ---------- PLAN DE DÉVELOPPEMENT 6 MOIS (ADAPTÉ SECTEUR) ----------
+  const defaultPlanBySector = {
+    'restaurant': [
+      "Audit qualité hygiène et fournisseurs", "Mise en place carte digitale et réseau sociaux",
+      "Lancement service à emporter + livraison", "Fidélisation avec carte de points",
+      "Étude pour deuxième emplacement (food court)", "Ouverture d'un nouveau point de vente"
+    ],
+    'friperie': [
+      "Réorganisation du stock par saison", "Création boutique Instagram + Live shopping",
+      "Partenariat avec influenceurs locaux", "Mise en place d'une carte de fidélité",
+      "Recherche second emplacement (zone étudiante)", "Lancement site e-commerce simple"
+    ],
+    'boutique': [
+      "Étude de la demande clients", "Modernisation du point de vente (enseigne, agencement)",
+      "Mise en place d'un système de commande par WhatsApp", "Gestion des promotions et offres",
+      "Analyse rentabilité et trésorerie", "Expansion vers second local ou kiosque"
+    ]
+  };
+  const defaultObjectives = defaultPlanBySector[currentSector] || [
+    "Audit financier et réorganisation", "Mise en place fidélisation client",
+    "Lancement vente en ligne / réseaux", "Analyse rentabilité – seuil de rentabilité",
+    "Étude avant 2e point de vente", "Expansion (nouveau local) et recrutement"
+  ];
+
+  let planSteps = JSON.parse(localStorage.getItem('module6_plan'));
+  if (!planSteps || planSteps.length === 0) {
+    planSteps = defaultObjectives.map((obj, idx) => ({
+      id: Date.now() + idx,
+      month: `Mois ${idx+1}`,
+      objectif: obj,
+      atteint: false
+    }));
+    localStorage.setItem('module6_plan', JSON.stringify(planSteps));
+  }
+
+  let planChart = null;
+  function renderTimeline() {
+    const container = document.getElementById('timelineContainer');
+    if (!container) return;
+    container.innerHTML = '';
+    let completed = 0;
+    planSteps.forEach(step => {
+      if (step.atteint) completed++;
+      const div = document.createElement('div');
+      div.className = 'timeline-item';
+      div.innerHTML = `
+        <input type="checkbox" class="plan-check" data-id="${step.id}" ${step.atteint ? 'checked' : ''}>
+        <div style="flex:1;"><strong>${step.month}</strong><br><input type="text" class="plan-text" data-id="${step.id}" value="${escapeHtml(step.objectif)}" style="background:transparent; border:none; width:100%;"></div>
+        <button class="btn-outline btn-sm" data-id="${step.id}" data-action="delPlan" style="padding:0 8px;">🗑️</button>
+      `;
+      container.appendChild(div);
+    });
+    const total = planSteps.length;
+    const percent = total === 0 ? 0 : (completed / total) * 100;
+    document.getElementById('planProgressPercent').innerText = Math.round(percent) + '%';
+    document.getElementById('planCompletedCount').innerText = completed;
+    document.getElementById('planProgressBar').style.width = percent + '%';
+
+    if (planChart) planChart.destroy();
+    const ctx = document.getElementById('planChart')?.getContext('2d');
+    if (ctx) {
+      planChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: ['Atteints', 'Restants'], datasets: [{ data: [completed, total-completed], backgroundColor: ['#1a6d3f', '#dee2e6'] }] },
+        options: { responsive: true, maintainAspectRatio: true }
+      });
+    }
+
+    document.querySelectorAll('.plan-check').forEach(chk => {
+      chk.removeEventListener('change', handlePlanCheck);
+      chk.addEventListener('change', handlePlanCheck);
+    });
+    document.querySelectorAll('.plan-text').forEach(inp => {
+      inp.removeEventListener('change', handlePlanText);
+      inp.addEventListener('change', handlePlanText);
+    });
+    document.querySelectorAll('[data-action="delPlan"]').forEach(btn => {
+      btn.removeEventListener('click', handlePlanDel);
+      btn.addEventListener('click', handlePlanDel);
+    });
+  }
+  function handlePlanCheck(e) { const id = parseInt(e.target.dataset.id); const step = planSteps.find(s => s.id === id); if(step) { step.atteint = e.target.checked; savePlan(); } }
+  function handlePlanText(e) { const id = parseInt(e.target.dataset.id); const step = planSteps.find(s => s.id === id); if(step) { step.objectif = e.target.value; savePlan(); } }
+  function handlePlanDel(e) { const id = parseInt(e.target.dataset.id); planSteps = planSteps.filter(s => s.id !== id); savePlan(); }
+  function savePlan() { localStorage.setItem('module6_plan', JSON.stringify(planSteps)); renderTimeline(); }
+  function addMonthGoal() {
+    const newId = Date.now();
+    planSteps.push({ id: newId, month: `Mois ${planSteps.length+1}`, objectif: "Nouvel objectif stratégique", atteint: false });
+    savePlan();
+  }
+  function resetPlan() { if(confirm("Remettre à zéro tous les statuts des objectifs ?")) { planSteps.forEach(s => s.atteint = false); savePlan(); } }
+  function exportPlanPDF() {
+    const element = document.getElementById('tab1');
+    html2pdf().set({ margin: 0.5, filename: `Plan_Croissance_${sectorDisplay}_${new Date().toISOString().slice(0,10)}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(element).save();
+  }
+
+  // ---------- SCORING 2ÈME POINT DE VENTE ----------
+  let studyData = JSON.parse(localStorage.getItem('module6_study')) || {
+    zone: "Centre-ville / Marché central",
+    traffic: 2500, compet: 3, rent: 250000, pop: 8000, access: 3.5, growth: 4, setup: 1500000
+  };
+  function loadStudyToUI() {
+    document.getElementById('siteZone').value = studyData.zone;
+    document.getElementById('trafficRange').value = studyData.traffic;
+    document.getElementById('trafficValue').innerText = studyData.traffic;
+    document.getElementById('competRange').value = studyData.compet;
+    document.getElementById('competValue').innerText = studyData.compet.toFixed(1);
+    document.getElementById('rentAmount').value = studyData.rent;
+    document.getElementById('popRange').value = studyData.pop;
+    document.getElementById('popValue').innerText = studyData.pop;
+    document.getElementById('accessRange').value = studyData.access;
+    document.getElementById('accessValue').innerText = studyData.access.toFixed(1);
+    document.getElementById('growthRange').value = studyData.growth;
+    document.getElementById('growthValue').innerText = studyData.growth.toFixed(1);
+    document.getElementById('setupCost').value = studyData.setup;
+    updateScoring();
+  }
+  function saveStudyToStorage() {
+    studyData = {
+      zone: document.getElementById('siteZone').value,
+      traffic: parseInt(document.getElementById('trafficRange').value),
+      compet: parseFloat(document.getElementById('competRange').value),
+      rent: parseFloat(document.getElementById('rentAmount').value),
+      pop: parseInt(document.getElementById('popRange').value),
+      access: parseFloat(document.getElementById('accessRange').value),
+      growth: parseFloat(document.getElementById('growthRange').value),
+      setup: parseFloat(document.getElementById('setupCost').value)
+    };
+    localStorage.setItem('module6_study', JSON.stringify(studyData));
+  }
+  function updateScoring() {
+    const traffic = parseInt(document.getElementById('trafficRange').value);
+    const compet = parseFloat(document.getElementById('competRange').value);
+    const rent = parseFloat(document.getElementById('rentAmount').value);
+    const pop = parseInt(document.getElementById('popRange').value);
+    const access = parseFloat(document.getElementById('accessRange').value);
+    const growth = parseFloat(document.getElementById('growthRange').value);
+    const setup = parseFloat(document.getElementById('setupCost').value);
+
+    let scoreTraffic = Math.min(20, (traffic / 5000) * 20);
+    let scorePop = Math.min(20, (pop / 20000) * 20);
+    let scoreCompet = ((5 - compet) / 4) * 15;
+    let scoreAccess = (access / 5) * 10;
+    let scoreGrowth = (growth / 5) * 15;
+    let scoreRentabilite = 0;
+    if (rent < 250000) scoreRentabilite += 10;
+    else if (rent < 500000) scoreRentabilite += 5;
+    if (setup < 1000000) scoreRentabilite += 10;
+    else if (setup < 2000000) scoreRentabilite += 5;
+    let total = scoreTraffic + scorePop + scoreCompet + scoreAccess + scoreGrowth + scoreRentabilite;
+    total = Math.min(100, total);
+    document.getElementById('finalScore').innerText = Math.round(total) + " / 100";
+    document.getElementById('scoreBar').style.width = total + '%';
+    let verdict = total >= 70 ? "✅ TRÈS FAVORABLE – Opportunité d'expansion à saisir" : (total >= 50 ? "⚠️ MARGINAL – À étudier avec prudence" : "❌ DÉFAVORABLE – Améliorez d'abord votre modèle actuel");
+    document.getElementById('scoreVerdict').innerHTML = verdict;
+
+    // Estimation marge brute annuelle simplifiée
+    let caPotentiel = (traffic * 0.05 * 30) * 2500; // 5% transforment, panier moyen 2500 FCFA
+    let charges = (rent * 12) + (setup / 3) + (caPotentiel * 0.4);
+    let marge = caPotentiel - charges;
+    document.getElementById('marginEstimate').innerHTML = `📊 Estimation marge annuelle brute : ${marge.toLocaleString()} FCFA (sous réserve)`;
+    saveStudyToStorage();
+  }
+  function exportStudyPDF() {
+    const zone = document.getElementById('siteZone').value;
+    const traffic = document.getElementById('trafficRange').value;
+    const compet = document.getElementById('competRange').value;
+    const rent = document.getElementById('rentAmount').value;
+    const pop = document.getElementById('popRange').value;
+    const access = document.getElementById('accessRange').value;
+    const growth = document.getElementById('growthRange').value;
+    const setup = document.getElementById('setupCost').value;
+    const score = document.getElementById('finalScore').innerText;
+    const verdict = document.getElementById('scoreVerdict').innerText;
+    const margin = document.getElementById('marginEstimate').innerText;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html><head><title>Étude implantation ${zone}</title><style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 2rem; max-width: 800px; margin: auto; }
+        h1 { color: #1a6d3f; }
+      </style></head>
+      <body>
+        <h1>Étude d'implantation – 2e point de vente</h1>
+        <p><strong>Commerçant :</strong> ${memberName} (${sectorDisplay})</p>
+        <p><strong>Zone :</strong> ${zone}</p>
+        <p><strong>Flux passage :</strong> ${traffic} pers/jour | <strong>Population cible :</strong> ${pop}</p>
+        <p><strong>Concurrence :</strong> ${compet}/5 | <strong>Accessibilité :</strong> ${access}/5 | <strong>Croissance :</strong> ${growth}/5</p>
+        <p><strong>Loyer mensuel :</strong> ${parseInt(rent).toLocaleString()} FCFA | <strong>Aménagement :</strong> ${parseInt(setup).toLocaleString()} FCFA</p>
+        <hr>
+        <h2>Score global : ${score}</h2>
+        <p>${verdict}</p>
+        <p>${margin}</p>
+        <footer style="margin-top:2rem;">Document généré par Opérateur Local™ – Module 6</footer>
+      </body></html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  }
+  function resetStudy() {
+    document.getElementById('siteZone').value = "Centre-ville / Marché central";
+    document.getElementById('trafficRange').value = 2500;
+    document.getElementById('trafficValue').innerText = "2500";
+    document.getElementById('competRange').value = 3;
+    document.getElementById('competValue').innerText = "3.0";
+    document.getElementById('rentAmount').value = 250000;
+    document.getElementById('popRange').value = 8000;
+    document.getElementById('popValue').innerText = "8000";
+    document.getElementById('accessRange').value = 3.5;
+    document.getElementById('accessValue').innerText = "3.5";
+    document.getElementById('growthRange').value = 4;
+    document.getElementById('growthValue').innerText = "4.0";
+    document.getElementById('setupCost').value = 1500000;
+    updateScoring();
+  }
+
+  // Sliders events
+  function bindSliders() {
+    const sliders = ['trafficRange','competRange','popRange','accessRange','growthRange'];
+    sliders.forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', function() {
+        const valId = id.replace('Range','Value');
+        if(document.getElementById(valId)) document.getElementById(valId).innerText = (id.includes('compet')||id.includes('access')||id.includes('growth')) ? parseFloat(this.value).toFixed(1) : this.value;
+        updateScoring();
+      });
+    });
+    document.getElementById('rentAmount')?.addEventListener('input', updateScoring);
+    document.getElementById('setupCost')?.addEventListener('input', updateScoring);
+    document.getElementById('siteZone')?.addEventListener('change', saveStudyToStorage);
+  }
+
+  // ---------- GUIDE VENTE EN LIGNE (Checklist dynamique) ----------
+  let checklistItems = JSON.parse(localStorage.getItem('module6_checklist')) || [
+    "Créer un catalogue produits avec prix et photos",
+    "Configurer un numéro WhatsApp Business avec catalogue",
+    "Définir les frais de livraison et zones",
+    "Mettre en place un système de paiement (Mobile Money pro)",
+    "Faire des campagnes de relance client (photos des arrivages)"
+  ];
+  function renderChecklist() {
+    const container = document.getElementById('dynamicChecklist');
+    if(!container) return;
+    container.innerHTML = '';
+    checklistItems.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.style.display = 'flex'; div.style.gap = '0.5rem'; div.style.marginBottom = '0.5rem'; div.style.alignItems = 'center';
+      div.innerHTML = `
+        <input type="checkbox" style="width:18px;" class="checklist-check" data-idx="${idx}">
+        <input type="text" value="${escapeHtml(item)}" class="checklist-text" data-idx="${idx}" style="flex:1;">
+        <button class="btn-outline btn-sm" data-idx="${idx}" data-action="delCheck">🗑️</button>
+      `;
+      container.appendChild(div);
+    });
+    document.querySelectorAll('.checklist-text').forEach(inp => {
+      inp.removeEventListener('change', handleChecklistChange);
+      inp.addEventListener('change', handleChecklistChange);
+    });
+    document.querySelectorAll('[data-action="delCheck"]').forEach(btn => {
+      btn.removeEventListener('click', handleChecklistDel);
+      btn.addEventListener('click', handleChecklistDel);
+    });
+  }
+  function handleChecklistChange(e) { const idx = parseInt(e.target.dataset.idx); if(!isNaN(idx)) { checklistItems[idx] = e.target.value; localStorage.setItem('module6_checklist', JSON.stringify(checklistItems)); } }
+  function handleChecklistDel(e) { const idx = parseInt(e.target.dataset.idx); if(!isNaN(idx)) { checklistItems.splice(idx,1); localStorage.setItem('module6_checklist', JSON.stringify(checklistItems)); renderChecklist(); } }
+  function addChecklistItem() { checklistItems.push("Nouveau point de contrôle"); localStorage.setItem('module6_checklist', JSON.stringify(checklistItems)); renderChecklist(); }
+
+  let guideData = JSON.parse(localStorage.getItem('module6_guide')) || {
+    platform: "WhatsApp Business + Instagram",
+    products: "Produits phares : vêtements, accessoires",
+    delivery: "Moto-livreur / Click & Collect",
+    target: 500000,
+    marketing: 75000
+  };
+  function loadGuideToUI() {
+    document.getElementById('onlinePlatform').value = guideData.platform;
+    document.getElementById('onlineProducts').value = guideData.products;
+    document.getElementById('deliveryMethod').value = guideData.delivery;
+    document.getElementById('onlineTarget').value = guideData.target;
+    document.getElementById('onlineMarketing').value = guideData.marketing;
+  }
+  function saveGuide() {
+    guideData = {
+      platform: document.getElementById('onlinePlatform').value,
+      products: document.getElementById('onlineProducts').value,
+      delivery: document.getElementById('deliveryMethod').value,
+      target: parseFloat(document.getElementById('onlineTarget').value) || 0,
+      marketing: parseFloat(document.getElementById('onlineMarketing').value) || 0
+    };
+    localStorage.setItem('module6_guide', JSON.stringify(guideData));
+  }
+  function printOnlineGuide() {
+    saveGuide();
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html><head><title>Guide vente en ligne - ${memberName}</title><style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 2rem; max-width: 800px; margin: auto; }
+        h1 { color: #1a6d3f; }
+        ul { margin-left: 1.5rem; }
+      </style></head>
+      <body>
+        <h1>🛒 Guide vente en ligne – ${memberName}</h1>
+        <p><strong>Secteur :</strong> ${sectorDisplay}</p>
+        <p><strong>Plateforme :</strong> ${guideData.platform}</p>
+        <p><strong>Produits :</strong> ${guideData.products}</p>
+        <p><strong>Livraison :</strong> ${guideData.delivery}</p>
+        <p><strong>Objectif CA mensuel :</strong> ${guideData.target.toLocaleString()} FCFA</p>
+        <p><strong>Budget marketing :</strong> ${guideData.marketing.toLocaleString()} FCFA</p>
+        <h3>📋 Checklist personnalisée</h3>
+        <ul>${checklistItems.map(item => `<li>✓ ${escapeHtml(item)}</li>`).join('')}</ul>
+        <footer>Document Opérateur Local™ – Module 6 Croissance</footer>
+      </body></html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  }
+
+  function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+  // Navigation
+  const tabs = document.querySelectorAll('.nav-btn');
+  const panes = document.querySelectorAll('.tab-pane');
+  function activateTab(tabId) {
+    panes.forEach(p => p.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    tabs.forEach(t => t.classList.remove('active'));
+    document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add('active');
+    if(tabId === 'tab1') renderTimeline();
+    if(tabId === 'tab2') updateScoring();
+    if(tabId === 'tab3') renderChecklist();
+  }
+  tabs.forEach(btn => btn.addEventListener('click', () => { let tab = btn.getAttribute('data-tab'); if(tab) activateTab(tab); }));
+
+  // Event listeners
+  document.getElementById('addMonthGoal')?.addEventListener('click', addMonthGoal);
+  document.getElementById('exportPlanPDF')?.addEventListener('click', exportPlanPDF);
+  document.getElementById('resetPlanBtn')?.addEventListener('click', resetPlan);
+  document.getElementById('savePlanBtn')?.addEventListener('click', savePlan);
+  document.getElementById('calcScoringBtn')?.addEventListener('click', updateScoring);
+  document.getElementById('exportStudyPDF')?.addEventListener('click', exportStudyPDF);
+  document.getElementById('resetStudyBtn')?.addEventListener('click', resetStudy);
+  document.getElementById('saveStudyBtn')?.addEventListener('click', saveStudyToStorage);
+  document.getElementById('printOnlineGuide')?.addEventListener('click', printOnlineGuide);
+  document.getElementById('saveOnlineGuide')?.addEventListener('click', saveGuide);
+  document.getElementById('addChecklistItem')?.addEventListener('click', addChecklistItem);
+
+  // Initialisations
+  renderTimeline();
+  loadStudyToUI();
+  bindSliders();
+  loadGuideToUI();
+  renderChecklist();
+  document.querySelectorAll('#onlinePlatform, #onlineProducts, #deliveryMethod, #onlineTarget, #onlineMarketing').forEach(el => el.addEventListener('change', saveGuide));
+</script>
+</body>
+</html>

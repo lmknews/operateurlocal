@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Module 5 – Organisation & Qualité | Opérateur Local™</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+    :root {
+      --primary: #1a6d3f;
+      --primary-dark: #0f4a2a;
+      --primary-light: #e8f5e9;
+      --accent: #f39c12;
+      --danger: #e74c3c;
+      --gray-100: #f8f9fa;
+      --gray-300: #dee2e6;
+      --gray-600: #6c757d;
+      --gray-800: #343a40;
+    }
+    body {
+      background: #f0f4f8;
+    }
+    .app-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 1.2rem 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .app-header h1 {
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .sector-badge {
+      background: var(--accent);
+      color: #2d2d2d;
+      padding: 0.2rem 0.8rem;
+      border-radius: 50px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      margin-left: 1rem;
+    }
+    .nav-module {
+      display: flex;
+      flex-wrap: wrap;
+      background: white;
+      border-bottom: 1px solid var(--gray-300);
+      padding: 0 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      padding: 0.9rem 1.3rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--gray-600);
+      border-bottom: 3px solid transparent;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .container {
+      max-width: 1300px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+    .tab-pane {
+      display: none;
+      animation: fade 0.25s ease;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(6px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      color: var(--primary-dark);
+      font-size: 1.3rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 1rem;
+    }
+    .btn {
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-success { background: var(--accent); color: white; }
+    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.75rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 0.7rem;
+      border-bottom: 1px solid var(--gray-300);
+      text-align: left;
+      font-size: 0.85rem;
+    }
+    th {
+      background: var(--gray-100);
+    }
+    .input-group {
+      margin-bottom: 1rem;
+    }
+    .input-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--gray-600);
+      margin-bottom: 0.3rem;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.7rem 0.8rem;
+      border-radius: 14px;
+      border: 1px solid #cbd5e0;
+      font-size: 0.9rem;
+    }
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+    .schedule-day {
+      background: var(--primary-light);
+      border-radius: 20px;
+      padding: 0.8rem;
+    }
+    .schedule-day h4 {
+      text-align: center;
+      color: var(--primary-dark);
+      margin-bottom: 0.5rem;
+    }
+    .schedule-day textarea {
+      font-size: 0.75rem;
+      background: white;
+    }
+    .progress-bar {
+      background: #e2e8f0;
+      border-radius: 20px;
+      height: 12px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: var(--primary);
+      height: 100%;
+      width: 0%;
+      border-radius: 20px;
+      transition: width 0.3s;
+    }
+    .quality-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem;
+      border-bottom: 1px solid var(--gray-300);
+      flex-wrap: wrap;
+    }
+    .quality-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--primary);
+    }
+    .quality-item .quality-text {
+      flex: 1;
+      min-width: 180px;
+    }
+    .stats-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+    .stat-card {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-radius: 20px;
+      flex: 1;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .chart-container {
+      max-width: 300px;
+      margin: 1rem auto;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      color: var(--gray-600);
+      font-size: 0.7rem;
+    }
+    @media (max-width: 800px) {
+      .schedule-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-btn { padding: 0.7rem 0.8rem; font-size: 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>📋 Module 5 – Organisation & Qualité
+    <span class="sector-badge" id="sectorDisplay">Chargement...</span>
+  </h1>
+  <p>Planning hebdomadaire · Fiche de poste · Contrôle qualité adapté à votre secteur</p>
+</div>
+
+<div class="nav-module">
+  <button class="nav-btn active" data-tab="tab1">📅 Planning hebdo</button>
+  <button class="nav-btn" data-tab="tab2">👔 Fiche de poste</button>
+  <button class="nav-btn" data-tab="tab3">✅ Checklist qualité</button>
+</div>
+
+<div class="container">
+  <!-- ===== ONGLET PLANNING ===== -->
+  <div id="tab1" class="tab-pane active">
+    <div class="card">
+      <h2>📅 Planning hebdomadaire type</h2>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" id="resetPlanningBtn">🔄 Réinitialiser la semaine</button>
+        <button class="btn btn-outline" id="exportPlanningPDF">📄 Exporter planning PDF</button>
+        <button class="btn btn-outline" id="saveAllDataBtn">💾 Sauvegarder tout</button>
+      </div>
+      <div id="scheduleContainer" class="schedule-grid"></div>
+      <div class="stats-group">
+        <div class="stat-card"><div class="stat-value" id="tasksCompleted">0</div><div>Tâches complétées</div></div>
+        <div class="stat-card"><div class="stat-value" id="totalTasks">0</div><div>Total des tâches</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET FICHE DE POSTE ===== -->
+  <div id="tab2" class="tab-pane">
+    <div class="card">
+      <h2>👔 Fiche de poste interactive</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 1.5rem;">
+        <div>
+          <div class="input-group"><label>Intitulé du poste</label><input type="text" id="jobTitle" value="Responsable commerce / Vendeur(se)"></div>
+          <div class="input-group"><label>Nom du collaborateur</label><input type="text" id="employeeName" placeholder="Nom prénom"></div>
+          <div class="input-group"><label>Objectifs principaux</label><textarea id="jobObjectives" rows="3">Assurer la satisfaction client, gérer les stocks, réaliser les ventes.</textarea></div>
+          <div class="input-group"><label>Compétences requises</label><textarea id="jobSkills" rows="2">Maîtrise du calcul, accueil client, gestion du stress.</textarea></div>
+        </div>
+        <div>
+          <div class="input-group"><label>Tâches quotidiennes</label><textarea id="jobTasks" rows="4">Ouverture caisse, rangement, service client, inventaire rapide.</textarea></div>
+          <div class="input-group"><label>Indicateurs de performance (KPI)</label><textarea id="jobKpi" rows="2">CA journalier, nombre de clients, satisfaction.</textarea></div>
+          <div class="input-group"><label>Date de signature / validation</label><input type="date" id="jobDate"></div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+        <button class="btn btn-primary" id="printJobPDF">📄 Générer fiche PDF</button>
+        <button class="btn btn-outline" id="resetJobForm">🔄 Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ONGLET CHECKLIST QUALITÉ ===== -->
+  <div id="tab3" class="tab-pane">
+    <div class="card">
+      <h2>✅ Checklist contrôle qualité</h2>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" id="addQualityItem">+ Ajouter un point</button>
+        <button class="btn btn-outline" id="exportQualityPDF">📄 Exporter rapport</button>
+        <button class="btn btn-outline" id="resetQualityChecklist">♻️ Réinitialiser coches</button>
+        <button class="btn btn-outline" id="suggestSectorItems">💡 Suggestions selon secteur</button>
+      </div>
+      <div id="qualityListContainer"></div>
+      <div class="stats-group">
+        <div class="stat-card"><div class="stat-value" id="qualityCompleted">0</div><div>Validés</div></div>
+        <div class="stat-card"><div class="stat-value" id="qualityTotal">0</div><div>Total</div></div>
+        <div class="stat-card"><div class="stat-value" id="qualityPercent">0%</div><div>Conformité</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="qualityProgressFill"></div></div>
+      <div class="chart-container">
+        <canvas id="qualityChart" width="200" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+  <footer>Module 5 – Opérateur Local™ | Données sauvegardées automatiquement</footer>
+</div>
+
+<script>
+  // ---------- RÉCUPÉRATION DU SECTEUR DEPUIS LE HUB ----------
+  function getCurrentSector() {
+    try {
+      const session = JSON.parse(localStorage.getItem('op_local_session'));
+      if (session && session.code) {
+        const membres = JSON.parse(localStorage.getItem('op_membres_securise'));
+        if (membres && membres[session.code] && membres[session.code].secteur) {
+          return membres[session.code].secteur;
+        }
+      }
+    } catch(e) {}
+    return null;
+  }
+
+  const sector = getCurrentSector();
+  const sectorName = {
+    'friperie': 'Friperie', 'restaurant': 'Restaurant', 'boutique': 'Boutique de quartier',
+    'mobilemoney': 'Mobile Money', 'coiffure': 'Coiffure/Beauté', 'ecommerce': 'E-commerce',
+    'boulangerie': 'Boulangerie', 'pharmacie': 'Pharmacie', 'couture': 'Couture'
+  }[sector] || (sector ? sector : 'Générique');
+  document.getElementById('sectorDisplay').innerText = `🏷️ ${sectorName}`;
+
+  // ---------- PLANNING adapté au secteur ----------
+  const defaultPlanning = {
+    'restaurant': { Lundi: "Nettoyage cuisine & frigos", Mardi: "Inventaire produits frais", Mercredi: "Commande fournisseurs", Jeudi: "Contrôle DLC", Vendredi: "Préparation service du week-end", Samedi: "Service client & gestion rush", Dimanche: "Clôture caisse & planning suivant" },
+    'friperie': { Lundi: "Tri et mise en rayon", Mardi: "Contrôle qualité des textiles", Mercredi: "Lavage / repassage", Jeudi: "Prix & étiquetage", Vendredi: "Promotions & affichage", Samedi: "Accueil & conseil client", Dimanche: "Rangement et inventaire" },
+    'boutique': { Lundi: "Réassort général", Mardi: "Nettoyage vitrine", Mercredi: "Commande produits de base", Jeudi: "Contrôle expiration", Vendredi: "Mise en avant promotions", Samedi: "Service client", Dimanche: "Clôture financière" }
+  };
+  let defaultPlan = defaultPlanning[sector] || defaultPlanning['boutique'];
+  if (!defaultPlan) defaultPlan = { Lundi: "Planification selon activité", Mardi: "Inventaire hebdo", Mercredi: "Relation fournisseurs", Jeudi: "Qualité service", Vendredi: "Préparation week-end", Samedi: "Accueil client", Dimanche: "Bilan et organisation" };
+
+  let planningData = JSON.parse(localStorage.getItem('module5_planning'));
+  if (!planningData) {
+    planningData = defaultPlan;
+    localStorage.setItem('module5_planning', JSON.stringify(planningData));
+  }
+
+  const jours = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+  function renderPlanning() {
+    const container = document.getElementById('scheduleContainer');
+    if (!container) return;
+    container.innerHTML = '';
+    let total = 0, completed = 0;
+    for (let day of jours) {
+      const task = planningData[day] || "";
+      const isChecked = localStorage.getItem(`task_${day}`) === 'true';
+      if (task.trim() !== "") total++;
+      if (isChecked) completed++;
+      const card = document.createElement('div');
+      card.className = 'schedule-day';
+      card.innerHTML = `
+        <h4>${day}</h4>
+        <textarea rows="3" class="task-text" data-day="${day}">${escapeHtml(task)}</textarea>
+        <label style="display:block; margin-top:8px; font-size:0.7rem;"><input type="checkbox" class="task-check" data-day="${day}" ${isChecked ? 'checked' : ''}> ✅ Réalisé</label>
+      `;
+      container.appendChild(card);
+    }
+    document.getElementById('totalTasks').innerText = total;
+    document.getElementById('tasksCompleted').innerText = completed;
+    const percent = total === 0 ? 0 : (completed / total) * 100;
+    document.getElementById('progressFill').style.width = percent + '%';
+
+    document.querySelectorAll('.task-text').forEach(ta => {
+      ta.removeEventListener('change', savePlanningTask);
+      ta.addEventListener('change', savePlanningTask);
+    });
+    document.querySelectorAll('.task-check').forEach(chk => {
+      chk.removeEventListener('change', saveTaskCheck);
+      chk.addEventListener('change', saveTaskCheck);
+    });
+  }
+  function savePlanningTask(e) {
+    const day = e.target.dataset.day;
+    planningData[day] = e.target.value;
+    localStorage.setItem('module5_planning', JSON.stringify(planningData));
+    renderPlanning();
+  }
+  function saveTaskCheck(e) {
+    const day = e.target.dataset.day;
+    localStorage.setItem(`task_${day}`, e.target.checked);
+    renderPlanning();
+  }
+
+  function resetPlanning() {
+    if (confirm("Réinitialiser tout le planning ? Les tâches reviendront aux suggestions par défaut.")) {
+      planningData = { ...defaultPlan };
+      localStorage.setItem('module5_planning', JSON.stringify(planningData));
+      for (let day of jours) localStorage.removeItem(`task_${day}`);
+      renderPlanning();
+    }
+  }
+
+  async function exportPlanningPDF() {
+    const element = document.getElementById('tab1');
+    const opt = { margin: 0.5, filename: `Planning_${sectorName}_${new Date().toISOString().slice(0,10)}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+    html2pdf().set(opt).from(element).save();
+  }
+
+  // ---------- FICHE DE POSTE ----------
+  function getJobData() {
+    return {
+      title: document.getElementById('jobTitle').value,
+      name: document.getElementById('employeeName').value,
+      objectives: document.getElementById('jobObjectives').value,
+      skills: document.getElementById('jobSkills').value,
+      tasks: document.getElementById('jobTasks').value,
+      kpi: document.getElementById('jobKpi').value,
+      date: document.getElementById('jobDate').value
+    };
+  }
+  function saveJobToStorage() {
+    const data = getJobData();
+    localStorage.setItem('module5_jobFiche', JSON.stringify(data));
+  }
+  function loadJobFromStorage() {
+    const saved = JSON.parse(localStorage.getItem('module5_jobFiche'));
+    if (saved) {
+      document.getElementById('jobTitle').value = saved.title || "";
+      document.getElementById('employeeName').value = saved.name || "";
+      document.getElementById('jobObjectives').value = saved.objectives || "";
+      document.getElementById('jobSkills').value = saved.skills || "";
+      document.getElementById('jobTasks').value = saved.tasks || "";
+      document.getElementById('jobKpi').value = saved.kpi || "";
+      document.getElementById('jobDate').value = saved.date || new Date().toISOString().split('T')[0];
+    } else {
+      document.getElementById('jobDate').value = new Date().toISOString().split('T')[0];
+    }
+  }
+  function resetJobForm() {
+    document.getElementById('jobTitle').value = "Responsable commerce / Vendeur(se)";
+    document.getElementById('employeeName').value = "";
+    document.getElementById('jobObjectives').value = "Assurer la satisfaction client, gérer les stocks, réaliser les ventes.";
+    document.getElementById('jobSkills').value = "Maîtrise du calcul, accueil client, gestion du stress.";
+    document.getElementById('jobTasks').value = "Ouverture caisse, rangement, service client, inventaire rapide.";
+    document.getElementById('jobKpi').value = "CA journalier, nombre de clients, satisfaction.";
+    document.getElementById('jobDate').value = new Date().toISOString().split('T')[0];
+    saveJobToStorage();
+  }
+  function generateJobPDF() {
+    saveJobToStorage();
+    const d = getJobData();
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html><head><title>Fiche de poste - ${d.title}</title>
+      <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 2rem; max-width: 800px; margin: auto; }
+        h1 { color: #1a6d3f; border-bottom: 3px solid #1a6d3f; }
+        .section { margin: 1.5rem 0; }
+        .label { font-weight: bold; color: #2d3748; }
+        footer { margin-top: 2rem; font-size: 0.8rem; text-align: center; color: gray; }
+      </style></head>
+      <body>
+        <h1>📄 FICHE DE POSTE – ${sectorName}</h1>
+        <div class="section"><div class="label">Intitulé :</div><div>${escapeHtml(d.title)}</div></div>
+        <div class="section"><div class="label">Collaborateur :</div><div>${escapeHtml(d.name) || 'À compléter'}</div></div>
+        <div class="section"><div class="label">Objectifs :</div><div>${escapeHtml(d.objectives).replace(/\n/g,'<br>')}</div></div>
+        <div class="section"><div class="label">Compétences :</div><div>${escapeHtml(d.skills).replace(/\n/g,'<br>')}</div></div>
+        <div class="section"><div class="label">Tâches quotidiennes :</div><div>${escapeHtml(d.tasks).replace(/\n/g,'<br>')}</div></div>
+        <div class="section"><div class="label">KPI :</div><div>${escapeHtml(d.kpi).replace(/\n/g,'<br>')}</div></div>
+        <div class="section"><div class="label">Date :</div><div>${d.date}</div></div>
+        <footer>Document généré par Opérateur Local – Module 5</footer>
+      </body></html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  }
+
+  // ---------- CHECKLIST QUALITÉ (avec items suggérés selon secteur) ----------
+  let qualityItems = JSON.parse(localStorage.getItem('module5_quality'));
+  const sectorQualityMap = {
+    'restaurant': ["✅ Nettoyage des plans de travail", "❄️ Contrôle température frigos", "📅 Vérification DLC produits", "🧴 Distributeur savon/sanitaires", "👩‍🍳 Tenue professionnelle"],
+    'friperie': ["👕 Contrôle odeur/taches", "🏷️ Étiquetage prix visible", "🧺 Textiles correctement pliés", "🚫 Pas d'article abîmé en rayon", "🪞 Miroir d'essayage propre"],
+    'boutique': ["📦 Réassort rapide", "💡 Éclairage fonctionnel", "🧹 Sol propre", "🪪 Affichage des prix", "📱 Moyen de paiement opérationnel"],
+    'mobilemoney': ["💰 Fonds de caisse exact", "📱 Application Mobile Money à jour", "🧾 Journal des transactions", "🔒 Sécurité du comptoir"],
+    'coiffure': ["🧴 Produits désinfectés", "✂️ Matériel stérilisé", "🧖 Serviettes propres", "📅 Prise de rendez-vous"]
+  };
+  const defaultQuality = [
+    { id: 1, text: "Propreté générale des locaux", checked: false },
+    { id: 2, text: "Respect des horaires d'ouverture", checked: false },
+    { id: 3, text: "Accueil client souriant", checked: false },
+    { id: 4, text: "Gestion des réclamations", checked: false }
+  ];
+  if (!qualityItems) {
+    let suggested = sectorQualityMap[sector] || sectorQualityMap['boutique'];
+    qualityItems = suggested.map((txt, idx) => ({ id: Date.now()+idx, text: txt, checked: false }));
+    localStorage.setItem('module5_quality', JSON.stringify(qualityItems));
+  }
+
+  let qualityChart = null;
+  function renderQuality() {
+    const container = document.getElementById('qualityListContainer');
+    if (!container) return;
+    container.innerHTML = '';
+    let completed = 0;
+    qualityItems.forEach(item => {
+      if (item.checked) completed++;
+      const div = document.createElement('div');
+      div.className = 'quality-item';
+      div.innerHTML = `
+        <input type="checkbox" class="quality-check" data-id="${item.id}" ${item.checked ? 'checked' : ''}>
+        <input type="text" class="quality-text" data-id="${item.id}" value="${escapeHtml(item.text)}" style="flex:1;">
+        <button class="btn-outline btn-sm" data-id="${item.id}" data-action="delQuality">🗑️</button>
+      `;
+      container.appendChild(div);
+    });
+    const total = qualityItems.length;
+    const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+    document.getElementById('qualityCompleted').innerText = completed;
+    document.getElementById('qualityTotal').innerText = total;
+    document.getElementById('qualityPercent').innerText = percent + '%';
+    document.getElementById('qualityProgressFill').style.width = percent + '%';
+
+    if (qualityChart) qualityChart.destroy();
+    const ctx = document.getElementById('qualityChart').getContext('2d');
+    qualityChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: ['Conforme', 'Non conforme'], datasets: [{ data: [completed, total-completed], backgroundColor: ['#1a6d3f', '#e74c3c'] }] },
+      options: { responsive: true, maintainAspectRatio: true }
+    });
+
+    document.querySelectorAll('.quality-check').forEach(chk => {
+      chk.addEventListener('change', (e) => {
+        const id = parseInt(chk.dataset.id);
+        const item = qualityItems.find(i => i.id === id);
+        if (item) { item.checked = chk.checked; saveQuality(); renderQuality(); }
+      });
+    });
+    document.querySelectorAll('.quality-text').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        const id = parseInt(inp.dataset.id);
+        const item = qualityItems.find(i => i.id === id);
+        if (item) { item.text = inp.value; saveQuality(); }
+      });
+    });
+    document.querySelectorAll('[data-action="delQuality"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id);
+        qualityItems = qualityItems.filter(i => i.id !== id);
+        saveQuality(); renderQuality();
+      });
+    });
+  }
+  function saveQuality() {
+    localStorage.setItem('module5_quality', JSON.stringify(qualityItems));
+  }
+  function addQualityItem() {
+    qualityItems.push({ id: Date.now(), text: "Nouveau point de contrôle", checked: false });
+    saveQuality(); renderQuality();
+  }
+  function resetQualityChecklist() {
+    if (confirm("Remettre à zéro les cases cochées ? Les points restent.")) {
+      qualityItems.forEach(i => i.checked = false);
+      saveQuality(); renderQuality();
+    }
+  }
+  function suggestSectorItems() {
+    if (confirm("Ajouter les points de contrôle recommandés pour votre secteur ? (sans supprimer les existants)")) {
+      const newSuggestions = sectorQualityMap[sector] || sectorQualityMap['boutique'];
+      for (let sug of newSuggestions) {
+        if (!qualityItems.some(i => i.text === sug)) {
+          qualityItems.push({ id: Date.now()+Math.random(), text: sug, checked: false });
+        }
+      }
+      saveQuality(); renderQuality();
+    }
+  }
+  async function exportQualityPDF() {
+    const element = document.getElementById('tab3');
+    html2pdf().set({ margin: 0.5, filename: `Checklist_Qualite_${sectorName}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(element).save();
+  }
+
+  function saveAllData() {
+    saveJobToStorage();
+    localStorage.setItem('module5_planning', JSON.stringify(planningData));
+    saveQuality();
+    alert("✅ Toutes les données du module 5 ont été sauvegardées.");
+  }
+
+  function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+  // NAVIGATION TABS
+  const tabs = document.querySelectorAll('.nav-btn');
+  const panes = document.querySelectorAll('.tab-pane');
+  function activateTab(tabId) {
+    panes.forEach(p => p.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    tabs.forEach(t => t.classList.remove('active'));
+    document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add('active');
+    if (tabId === 'tab1') renderPlanning();
+    if (tabId === 'tab3') renderQuality();
+  }
+  tabs.forEach(btn => btn.addEventListener('click', () => { let tab = btn.getAttribute('data-tab'); if(tab) activateTab(tab); }));
+
+  // Écouteurs
+  document.getElementById('resetPlanningBtn')?.addEventListener('click', resetPlanning);
+  document.getElementById('exportPlanningPDF')?.addEventListener('click', exportPlanningPDF);
+  document.getElementById('printJobPDF')?.addEventListener('click', generateJobPDF);
+  document.getElementById('resetJobForm')?.addEventListener('click', resetJobForm);
+  document.getElementById('addQualityItem')?.addEventListener('click', addQualityItem);
+  document.getElementById('exportQualityPDF')?.addEventListener('click', exportQualityPDF);
+  document.getElementById('resetQualityChecklist')?.addEventListener('click', resetQualityChecklist);
+  document.getElementById('suggestSectorItems')?.addEventListener('click', suggestSectorItems);
+  document.getElementById('saveAllDataBtn')?.addEventListener('click', saveAllData);
+
+  // Sauvegarde automatique fiche de poste
+  ['jobTitle','employeeName','jobObjectives','jobSkills','jobTasks','jobKpi','jobDate'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', saveJobToStorage);
+  });
+
+  // INIT
+  renderPlanning();
+  loadJobFromStorage();
+  renderQuality();
+</script>
+</body>
+</html>

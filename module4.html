@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Module 4 – Fidélisation Client | Opérateur Local™</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+    :root {
+      --primary: #1a6d3f;
+      --primary-dark: #0f4a2a;
+      --primary-light: #e8f5e9;
+      --accent: #f39c12;
+      --danger: #e74c3c;
+      --gray-100: #f8f9fa;
+      --gray-300: #dee2e6;
+      --gray-600: #6c757d;
+    }
+    body {
+      background: #f0f7f0;
+    }
+    /* Barre session */
+    .session-bar {
+      background: var(--primary-dark);
+      color: white;
+      padding: 0.6rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+      align-items: center;
+    }
+    .member-badge {
+      background: rgba(255,255,255,0.15);
+      padding: 0.3rem 0.8rem;
+      border-radius: 30px;
+    }
+    .sector-badge {
+      background: var(--accent);
+      color: #333;
+      padding: 0.3rem 0.8rem;
+      border-radius: 30px;
+      font-weight: bold;
+    }
+    .btn-bar {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 0.4rem 1rem;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+    .app-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 1.2rem 2rem;
+    }
+    .app-header h1 {
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .nav-module {
+      display: flex;
+      flex-wrap: wrap;
+      background: white;
+      border-bottom: 1px solid var(--gray-300);
+      padding: 0 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      padding: 0.9rem 1.3rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--gray-600);
+      border-bottom: 3px solid transparent;
+    }
+    .nav-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .container {
+      max-width: 1300px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+    .tab-pane {
+      display: none;
+      animation: fade 0.25s;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(6px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      color: var(--primary-dark);
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 1rem;
+    }
+    .btn {
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.75rem; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    .stat-card {
+      background: var(--primary-light);
+      border-radius: 20px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 0.7rem;
+      border-bottom: 1px solid var(--gray-300);
+      text-align: left;
+      font-size: 0.85rem;
+    }
+    th {
+      background: var(--gray-100);
+    }
+    .input-group {
+      margin-bottom: 1rem;
+    }
+    .input-group label {
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--gray-600);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.6rem;
+      border-radius: 14px;
+      border: 1px solid #cbd5e0;
+    }
+    .loyalty-card {
+      background: linear-gradient(145deg, #fff8f0, #fff0e0);
+      border-radius: 32px;
+      padding: 1.5rem;
+      border: 2px solid var(--accent);
+      text-align: center;
+    }
+    .loyalty-stamp {
+      display: inline-block;
+      width: 45px;
+      height: 45px;
+      background: white;
+      border-radius: 12px;
+      margin: 5px;
+      line-height: 43px;
+      font-size: 1.5rem;
+      border: 1px solid var(--primary);
+    }
+    .loyalty-stamp.filled {
+      background: var(--primary);
+      color: white;
+    }
+    .alert-badge {
+      background: #fee2e2;
+      color: var(--danger);
+      border-radius: 20px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: bold;
+    }
+    .chart-container {
+      max-width: 250px;
+      margin: 1rem auto;
+    }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      color: var(--gray-600);
+      font-size: 0.7rem;
+    }
+    @media (max-width: 700px) {
+      .nav-btn { padding: 0.7rem 0.8rem; font-size: 0.7rem; }
+      .loyalty-stamp { width: 35px; height: 35px; line-height: 33px; font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Barre session -->
+<div class="session-bar">
+  <span>👤 <strong id="memberName">Commerçant</strong></span>
+  <span class="member-badge">🔑 <span id="memberCode">------</span></span>
+  <span class="sector-badge" id="sectorDisplay">Secteur: ---</span>
+  <div>
+    <button class="btn-bar" onclick="retourDashboard()">🏠 Dashboard</button>
+    <button class="btn-bar" onclick="deconnecter()">🚪 Déconnexion</button>
+  </div>
+</div>
+
+<div class="app-header">
+  <h1>🤝 Module 4 – Fidélisation Client</h1>
+  <p>Base WhatsApp · Planning relances · Carte de fidélité adaptée à votre secteur</p>
+</div>
+
+<div class="nav-module">
+  <button class="nav-btn active" data-tab="tab1">📱 Clients WhatsApp</button>
+  <button class="nav-btn" data-tab="tab2">⏰ Planning relances</button>
+  <button class="nav-btn" data-tab="tab3">💎 Carte fidélité</button>
+</div>
+
+<div class="container">
+  <!-- ONGLET 1 : BASE CLIENTS -->
+  <div id="tab1" class="tab-pane active">
+    <div class="card">
+      <h2>📱 Base clients WhatsApp</h2>
+      <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" id="addClientBtn">+ Ajouter client</button>
+        <button class="btn btn-outline" id="exportClientsPDF">📄 Exporter PDF</button>
+        <input type="text" id="searchClient" placeholder="🔍 Nom ou téléphone" style="width: 250px;">
+        <button class="btn btn-outline" id="saveAllBtn">💾 Sauvegarder tout</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="totalClients">0</div><div>Clients actifs</div></div>
+        <div class="stat-card"><div class="stat-value" id="fideliteMoyenne">0</div><div>Points moyens</div></div>
+      </div>
+      <div class="table-wrapper" style="overflow-x: auto;">
+        <table id="clientsTable">
+          <thead><tr><th>Nom</th><th>Téléphone</th><th>Points</th><th>Dernier achat</th><th>WhatsApp</th><th></th></tr></thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+      <div class="chart-container">
+        <canvas id="pointsChart" width="200" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET 2 : PLANNING RELANCES -->
+  <div id="tab2" class="tab-pane">
+    <div class="card">
+      <h2>⏰ Planning de relances (J+7 / J+30)</h2>
+      <button class="btn btn-primary" id="addRelanceBtn">+ Nouvelle relance manuelle</button>
+      <div class="table-wrapper" style="margin-top: 1rem;">
+        <table id="relanceTable">
+          <thead><tr><th>Client</th><th>Dernier contact</th><th>Prochaine relance</th><th>Statut</th><th>Action</th></tr></thead>
+          <tbody id="relanceBody"></tbody>
+        </table>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="relancesAuj">0</div><div>Relances aujourd'hui</div></div>
+        <div class="stat-card"><div class="stat-value" id="relancesRetard">0</div><div>En retard</div></div>
+      </div>
+      <div class="card" style="margin-top: 1rem; background: #fef9e6;">
+        <h3>💡 Suggestions de messages selon votre secteur</h3>
+        <p id="sectorSuggestions">Chargement...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET 3 : CARTE FIDÉLITÉ -->
+  <div id="tab3" class="tab-pane">
+    <div class="card">
+      <h2>💎 Carte de fidélité électronique</h2>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+        <div class="input-group" style="flex:1;"><label>Nom du client</label><input type="text" id="loyaltyClientName" placeholder="Ex: Aminata Diallo"></div>
+        <div class="input-group" style="flex:1;"><label>Points (1 achat = 1 tampon)</label><input type="number" id="loyaltyPoints" value="0" min="0"></div>
+        <button class="btn btn-primary" id="updateLoyaltyBtn">🔄 Mettre à jour</button>
+        <button class="btn btn-outline" id="printLoyaltyBtn">🖨️ Imprimer / PDF</button>
+      </div>
+      <div id="loyaltyCardDisplay" class="loyalty-card" style="margin-top: 1.5rem;">
+        <h3 style="color: var(--primary-dark);">🏆 CARTE DE FIDÉLITÉ</h3>
+        <p><strong>Client(e) :</strong> <span id="loyaltyDisplayName">_________</span></p>
+        <p><strong>📊 Programme : 10 tampons = 1 récompense</strong></p>
+        <div id="stampsContainer" style="margin: 1rem 0; display: flex; flex-wrap: wrap; justify-content: center;"></div>
+        <div id="rewardMessage"></div>
+        <p style="font-size: 0.8rem;">🔹 Offre personnalisable selon votre secteur.</p>
+      </div>
+    </div>
+  </div>
+  <footer>Module 4 – Opérateur Local™ | Données sauvegardées automatiquement</footer>
+</div>
+
+<script>
+  // ========== 1. RÉCUPÉRATION SESSION & SECTEUR ==========
+  let currentSector = null;
+  let memberName = "Commerçant";
+  let memberCode = "------";
+  try {
+    const session = JSON.parse(localStorage.getItem('op_local_session'));
+    if (session && session.code) {
+      const membres = JSON.parse(localStorage.getItem('op_membres_securise') || '{}');
+      const membre = membres[session.code];
+      if (membre) {
+        memberName = membre.nom || memberName;
+        currentSector = membre.secteur;
+      }
+      memberCode = session.code;
+    }
+  } catch(e) {}
+  document.getElementById('memberName').innerText = memberName;
+  document.getElementById('memberCode').innerText = memberCode;
+  const secteurLabels = {
+    'restaurant':'🍔 Restaurant', 'friperie':'👕 Friperie', 'boutique':'🏪 Boutique',
+    'mobilemoney':'💸 Mobile Money', 'coiffure':'💇 Coiffure', 'ecommerce':'🛒 E-commerce'
+  };
+  const sectorDisplay = (currentSector && secteurLabels[currentSector]) ? secteurLabels[currentSector] : (currentSector || 'Générique');
+  document.getElementById('sectorDisplay').innerHTML = `🏷️ ${sectorDisplay}`;
+
+  // Suggestions de messages selon secteur
+  const sectorMessages = {
+    'restaurant': "✨ Offrez un plat ou une boisson après 10 passages ! ✨",
+    'friperie': "👗 10 achats = 1 article offert. Présentez votre carte !",
+    'boutique': "🛍️ Carte de fidélité : 10 tampons = 10% de réduction.",
+    'mobilemoney': "💸 Recharge Mobile Money : cumulez et gagnez des frais offerts.",
+    'coiffure': "💇 10 soins = 1 brushing gratuit.",
+    'ecommerce': "📦 10 commandes = livraison gratuite."
+  };
+  document.getElementById('sectorSuggestions').innerHTML = sectorMessages[currentSector] || "🎁 Personnalisez votre programme de fidélité (10 tampons = récompense).";
+
+  // ========== 2. GESTION CLIENTS ==========
+  let clients = JSON.parse(localStorage.getItem('module4_clients')) || [
+    { id: 101, nom: "Fatou Diop", tel: "221771234567", points: 4, dernierAchat: "2026-04-20" },
+    { id: 102, nom: "Mamadou Diallo", tel: "221775556677", points: 8, dernierAchat: "2026-04-10" },
+    { id: 103, nom: "Aissatou Sow", tel: "221778889900", points: 3, dernierAchat: "2026-04-22" }
+  ];
+
+  function saveClients() {
+    localStorage.setItem('module4_clients', JSON.stringify(clients));
+    renderClients();
+    renderRelances();
+    updateLoyaltyUI();
+  }
+
+  function renderClients() {
+    const search = document.getElementById('searchClient')?.value.toLowerCase() || '';
+    const filtered = clients.filter(c => c.nom.toLowerCase().includes(search) || c.tel.includes(search));
+    document.getElementById('totalClients').innerText = filtered.length;
+    const avgPoints = filtered.length ? (filtered.reduce((s,c)=>s + (c.points||0),0)/filtered.length).toFixed(1) : 0;
+    document.getElementById('fideliteMoyenne').innerText = avgPoints;
+
+    const tbody = document.getElementById('clientsBody');
+    tbody.innerHTML = '';
+    filtered.forEach(c => {
+      const row = tbody.insertRow();
+      row.insertCell(0).innerHTML = `<input type="text" value="${escapeHtml(c.nom)}" onchange="updateClient(${c.id},'nom',this.value)">`;
+      row.insertCell(1).innerHTML = `<input type="text" value="${c.tel}" onchange="updateClient(${c.id},'tel',this.value)">`;
+      row.insertCell(2).innerHTML = `<input type="number" value="${c.points}" min="0" onchange="updateClient(${c.id},'points',this.value)">`;
+      row.insertCell(3).innerHTML = `<input type="date" value="${c.dernierAchat}" onchange="updateClient(${c.id},'dernierAchat',this.value)">`;
+      row.insertCell(4).innerHTML = `<button class="btn-outline btn-sm" onclick="sendWhatsApp('${c.tel}','${c.nom}')">📲 Envoyer</button>`;
+      row.insertCell(5).innerHTML = `<button class="btn-danger btn-sm" onclick="deleteClient(${c.id})">🗑️</button>`;
+    });
+    updatePointsChart();
+  }
+
+  window.updateClient = (id, field, value) => {
+    const client = clients.find(c => c.id === id);
+    if (client) {
+      if (field === 'points') client.points = parseInt(value) || 0;
+      else if (field === 'dernierAchat') client.dernierAchat = value;
+      else client[field] = value;
+      saveClients();
+    }
+  };
+  window.deleteClient = (id) => {
+    if (confirm("Supprimer ce client ?")) {
+      clients = clients.filter(c => c.id !== id);
+      saveClients();
+    }
+  };
+  window.sendWhatsApp = (tel, nom) => {
+    if (tel) window.open(`https://wa.me/${tel}?text=Bonjour%20${encodeURIComponent(nom)}%2C%20offre%20spéciale%20fidélité%20!`, '_blank');
+  };
+  document.getElementById('addClientBtn')?.addEventListener('click', () => {
+    clients.push({ id: Date.now(), nom: "Nouveau client", tel: "221700000000", points: 0, dernierAchat: new Date().toISOString().split('T')[0] });
+    saveClients();
+  });
+
+  // Graphique points
+  let pointsChart = null;
+  function updatePointsChart() {
+    const ctx = document.getElementById('pointsChart')?.getContext('2d');
+    if (!ctx) return;
+    const pointsCount = clients.map(c => c.points || 0);
+    const bins = [0,1,2,3,4,5,6,7,8,9,10];
+    const labels = bins.map(b => `${b}`);
+    const data = bins.map(b => pointsCount.filter(p => p === b).length);
+    if (pointsChart) pointsChart.destroy();
+    pointsChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Nombre de clients', data, backgroundColor: '#1a6d3f' }] },
+      options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  // ========== 3. PLANNING RELANCES ==========
+  function buildRelances() {
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    return clients.map(c => {
+      if (!c.dernierAchat) return null;
+      const last = new Date(c.dernierAchat);
+      const j7 = new Date(last); j7.setDate(last.getDate() + 7);
+      const j30 = new Date(last); j30.setDate(last.getDate() + 30);
+      let prochaine = '', statut = '';
+      if (j30 < today) { prochaine = "Dépassé"; statut = "⏰ Urgent"; }
+      else if (j7 < today) { prochaine = j7.toISOString().split('T')[0]; statut = "À relancer"; }
+      else { prochaine = j7.toISOString().split('T')[0]; statut = "Planifiée"; }
+      return { clientId: c.id, nom: c.nom, dernierContact: c.dernierAchat, prochaine, statut, estAujourdhui: prochaine === todayStr };
+    }).filter(r => r !== null);
+  }
+
+  function renderRelances() {
+    const relances = buildRelances();
+    const tbody = document.getElementById('relanceBody');
+    tbody.innerHTML = '';
+    let auj = 0, retard = 0;
+    relances.forEach(r => {
+      if (r.prochaine === new Date().toISOString().split('T')[0]) auj++;
+      if (r.statut === "⏰ Urgent" || r.statut === "À relancer") retard++;
+      const row = tbody.insertRow();
+      row.insertCell(0).innerText = r.nom;
+      row.insertCell(1).innerText = r.dernierContact;
+      row.insertCell(2).innerText = r.prochaine;
+      row.insertCell(3).innerHTML = r.statut === "⏰ Urgent" ? '<span class="alert-badge">⚠️ Retard</span>' : (r.estAujourdhui ? '🔔 Aujourd\'hui' : r.statut);
+      row.insertCell(4).innerHTML = `<button class="btn-outline btn-sm" onclick="marquerRelance(${r.clientId})">📞 Marquer relancé</button>`;
+    });
+    document.getElementById('relancesAuj').innerText = auj;
+    document.getElementById('relancesRetard').innerText = retard;
+  }
+
+  window.marquerRelance = (cid) => {
+    const client = clients.find(c => c.id === cid);
+    if (client) {
+      client.dernierAchat = new Date().toISOString().split('T')[0];
+      saveClients();
+      alert(`Date de contact mise à jour pour ${client.nom}.`);
+    }
+  };
+  document.getElementById('addRelanceBtn')?.addEventListener('click', () => {
+    const list = clients.map(c => `${c.id} - ${c.nom}`).join('\n');
+    const id = prompt("ID client à relancer :\n" + list);
+    const client = clients.find(c => c.id == id);
+    if (client) {
+      client.dernierAchat = new Date().toISOString().split('T')[0];
+      saveClients();
+    } else alert("Client non trouvé");
+  });
+
+  // ========== 4. CARTE FIDÉLITÉ ==========
+  function updateLoyaltyUI() {
+    const name = document.getElementById('loyaltyClientName').value || "Client(e)";
+    let points = parseInt(document.getElementById('loyaltyPoints').value) || 0;
+    document.getElementById('loyaltyDisplayName').innerText = name;
+    let stamps = '';
+    for (let i = 0; i < 10; i++) {
+      stamps += `<div class="loyalty-stamp ${i < points ? 'filled' : ''}">${i < points ? '⭐' : '○'}</div>`;
+    }
+    document.getElementById('stampsContainer').innerHTML = stamps;
+    const rewardMsg = document.getElementById('rewardMessage');
+    const extra = Math.floor(points / 10);
+    if (extra > 0) rewardMsg.innerHTML = `<p style="color: var(--primary-dark); font-weight: bold;">🎉 ${extra} récompense(s) obtenue(s) !</p>`;
+    else rewardMsg.innerHTML = '';
+  }
+  document.getElementById('updateLoyaltyBtn')?.addEventListener('click', updateLoyaltyUI);
+  document.getElementById('printLoyaltyBtn')?.addEventListener('click', () => {
+    const element = document.getElementById('loyaltyCardDisplay');
+    const clientName = document.getElementById('loyaltyClientName').value || "client";
+    html2pdf().set({ margin: 0.5, filename: `carte_fidelite_${clientName}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a5', orientation: 'landscape' } }).from(element).save();
+  });
+
+  // ========== 5. EXPORTS PDF & SAUVEGARDE GLOBALE ==========
+  function exportTabPDF(elementId, filename) {
+    const el = document.getElementById(elementId);
+    html2pdf().set({ margin: 0.5, filename: filename, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(el).save();
+  }
+  document.getElementById('exportClientsPDF')?.addEventListener('click', () => exportTabPDF('tab1', `Base_Clients_${sectorDisplay}.pdf`));
+  document.getElementById('saveAllBtn')?.addEventListener('click', () => { saveClients(); alert("✅ Toutes les données sauvegardées."); });
+
+  // ========== 6. NAVIGATION & INIT ==========
+  function activateTab(tabId) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add('active');
+    if (tabId === 'tab1') renderClients();
+    if (tabId === 'tab2') renderRelances();
+  }
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
+      if (tab) activateTab(tab);
+    });
+  });
+
+  function retourDashboard() {
+    if (window.parent !== window) window.parent.postMessage('fermerModal', '*');
+    else window.location.href = 'index.html';
+  }
+  function deconnecter() {
+    localStorage.removeItem('op_local_session');
+    if (window.parent !== window) window.parent.location.reload();
+    else window.location.href = 'index.html';
+  }
+  window.retourDashboard = retourDashboard;
+  window.deconnecter = deconnecter;
+
+  function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+  // Initialisation
+  renderClients();
+  renderRelances();
+  document.getElementById('searchClient')?.addEventListener('input', () => renderClients());
+  document.getElementById('loyaltyClientName')?.addEventListener('input', updateLoyaltyUI);
+  document.getElementById('loyaltyPoints')?.addEventListener('input', updateLoyaltyUI);
+  updateLoyaltyUI();
+</script>
+</body>
+</html>

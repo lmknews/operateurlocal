@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Module 2 – Gestion de Stock Pro | Opérateur Local™</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+    :root { --primary: #1a6d3f; --primary-dark: #0f4a2a; --primary-light: #e8f5e9; --accent: #f39c12; --danger: #e74c3c; --gray-100: #f8f9fa; --gray-300: #dee2e6; --gray-600: #6c757d; }
+    body { background: #f0f7f0; }
+    /* Session bar */
+    .session-bar { background: var(--primary-dark); color: white; padding: 0.6rem 1.5rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; align-items: center; }
+    .member-badge { background: rgba(255,255,255,0.15); padding: 0.3rem 0.8rem; border-radius: 30px; }
+    .sector-badge { background: var(--accent); color: #333; padding: 0.3rem 0.8rem; border-radius: 30px; font-weight: bold; }
+    .btn-bar { background: rgba(255,255,255,0.2); border: none; color: white; padding: 0.4rem 1rem; border-radius: 30px; cursor: pointer; }
+    .app-header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 1.2rem 2rem; }
+    .app-header h1 { font-size: 1.6rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .nav-tabs { display: flex; flex-wrap: wrap; background: white; border-bottom: 1px solid var(--gray-300); padding: 0 1rem; position: sticky; top: 0; z-index: 20; }
+    .nav-tab { background: transparent; border: none; padding: 0.9rem 1.3rem; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--gray-600); border-bottom: 3px solid transparent; }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+    .container { max-width: 1300px; margin: 1.5rem auto; padding: 0 1rem; }
+    .tab-content { display: none; animation: fade 0.25s; }
+    .tab-content.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+    .card { background: white; border-radius: 24px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+    .card h2 { color: var(--primary-dark); font-size: 1.3rem; margin-bottom: 1rem; border-left: 4px solid var(--primary); padding-left: 1rem; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin: 1rem 0; }
+    .stat-card { background: var(--primary-light); border-radius: 20px; padding: 1rem; text-align: center; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--primary-dark); }
+    .btn { padding: 0.5rem 1.2rem; border-radius: 40px; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-sm { padding: 0.3rem 0.8rem; font-size: 0.75rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.7rem; border-bottom: 1px solid var(--gray-300); text-align: left; font-size: 0.85rem; }
+    th { background: var(--gray-100); }
+    input { width: 100%; padding: 0.5rem; border-radius: 12px; border: 1px solid #cbd5e0; }
+    .fifo-grid { display: flex; flex-direction: column; gap: 12px; }
+    .fifo-card { background: white; border-radius: 18px; padding: 0.8rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; border-left: 5px solid var(--primary); }
+    .fifo-card.critical { border-left-color: var(--danger); background: #fff7f5; }
+    .fifo-card.expired { border-left-color: #6c757d; background: #f2f2f2; opacity: 0.8; }
+    .badge { background: #ecfdf5; padding: 4px 12px; border-radius: 50px; font-size: 0.7rem; font-weight: 600; }
+    .check-item { display: flex; align-items: center; gap: 1rem; padding: 0.8rem; border-bottom: 1px solid var(--gray-300); }
+    .check-item input { width: 20px; height: 20px; accent-color: var(--primary); }
+    .chart-container { height: 260px; margin: 1rem 0; }
+    footer { text-align: center; padding: 1rem; color: var(--gray-600); font-size: 0.7rem; }
+    @media (max-width: 700px) { .nav-tab { padding: 0.7rem 0.8rem; font-size: 0.7rem; } }
+  </style>
+</head>
+<body>
+
+<!-- BARRE SESSION -->
+<div class="session-bar">
+  <span>👤 <strong id="memberName">Commerçant</strong></span>
+  <span class="member-badge">🔑 <span id="memberCode">------</span></span>
+  <span class="sector-badge" id="sectorDisplay">Secteur: ---</span>
+  <div>
+    <button class="btn-bar" onclick="retourDashboard()">🏠 Dashboard</button>
+    <button class="btn-bar" onclick="deconnecter()">🚪 Déconnexion</button>
+  </div>
+</div>
+
+<div class="app-header">
+  <h1>📦 Module 2 – Gestion de Stock Pro</h1>
+  <p>Inventaire · FIFO · Alertes seuils · Checklist adaptée</p>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" data-tab="inventaire">📊 Inventaire</button>
+  <button class="nav-tab" data-tab="fifo">⏳ FIFO / Lots</button>
+  <button class="nav-tab" data-tab="seuils">⚠️ Seuils & alertes</button>
+  <button class="nav-tab" data-tab="checklist">✅ Checklist hebdo</button>
+</div>
+
+<div class="container">
+  <!-- INVENTAIRE -->
+  <div id="inventaire" class="tab-content active">
+    <div class="card">
+      <h2>📋 État des stocks</h2>
+      <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <button class="btn btn-primary" onclick="ajouterProduit()">+ Ajouter produit</button>
+        <button class="btn btn-outline" onclick="exporterInventairePDF()">📄 Exporter PDF</button>
+        <button class="btn btn-outline" onclick="saveAllData()">💾 Sauvegarder tout</button>
+      </div>
+      <div class="summary-grid">
+        <div class="stat-card"><div class="stat-value" id="totalProductsCount">0</div><div>Produits actifs</div></div>
+        <div class="stat-card"><div class="stat-value" id="globalAlertsCount" style="color:var(--danger);">0</div><div>Sous seuil</div></div>
+        <div class="stat-card"><div class="stat-value" id="totalStockValue">0</div><div>Stock total (unités)</div></div>
+      </div>
+      <div class="table-wrapper" style="overflow-x:auto;">
+        <table id="stockTable">
+          <thead><tr><th>Produit</th><th>Initial</th><th>Entrées +</th><th>Sorties -</th><th>Stock final</th><th>Seuil min</th><th></th></tr></thead>
+          <tbody id="inventaireBody"></tbody>
+        </table>
+      </div>
+      <div class="chart-container"><canvas id="stockChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- FIFO -->
+  <div id="fifo" class="tab-content">
+    <div class="card">
+      <h2>⏳ Gestion FIFO – Premier expiré, premier sorti</h2>
+      <div style="display: flex; gap: 0.8rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <button class="btn btn-primary" onclick="ajouterLot()">➕ Ajouter un lot</button>
+        <button class="btn btn-outline" onclick="consommerLotAncien()">📦 Consommer lot le plus ancien</button>
+      </div>
+      <div id="fifoContainer" class="fifo-grid"></div>
+      <div class="badge" style="margin-top:1rem;">💡 Les lots en rouge sont prioritaires (expiration ≤ 7 jours).</div>
+    </div>
+  </div>
+
+  <!-- SEUILS -->
+  <div id="seuils" class="tab-content">
+    <div class="card">
+      <h2>🔔 Seuils de réapprovisionnement</h2>
+      <div class="table-wrapper">
+        <table id="thresholdTable">
+          <thead><tr><th>Produit</th><th>Stock actuel</th><th>Seuil alerte</th><th>Statut</th><th>Action</th></tr></thead>
+          <tbody id="seuilsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div id="checklist" class="tab-content">
+    <div class="card">
+      <h2>✅ Checklist qualité hebdomadaire</h2>
+      <div id="checklistRender" class="checklist-group"></div>
+      <div id="sectorChecklistAdvice" style="margin-top:1rem; background:#fef9e6; padding:0.8rem; border-radius:16px; font-size:0.8rem;"></div>
+      <div style="margin-top: 1rem; display: flex; gap: 0.8rem; flex-wrap: wrap;">
+        <button class="btn btn-outline" onclick="resetChecklist()">⟳ Réinitialiser les coches</button>
+        <button class="btn btn-primary" onclick="exporterChecklistPDF()">📄 Exporter rapport PDF</button>
+      </div>
+    </div>
+  </div>
+  <footer>Module 2 – Opérateur Local™ | Données sauvegardées automatiquement</footer>
+</div>
+
+<script>
+  // ========== 0. VÉRIFICATION SESSION ==========
+  (function() {
+    const sessionData = localStorage.getItem('op_local_session');
+    if (!sessionData) { window.location.href = 'index.html'; return; }
+    try {
+      const session = JSON.parse(sessionData);
+      if (Date.now() > session.expires) { localStorage.removeItem('op_local_session'); window.location.href = 'index.html'; }
+    } catch(e) { window.location.href = 'index.html'; }
+  })();
+
+  // ========== 1. RÉCUPÉRATION SECTEUR & NOM ==========
+  let currentSector = null;
+  let memberName = "Commerçant";
+  let memberCode = "------";
+  try {
+    const session = JSON.parse(localStorage.getItem('op_local_session'));
+    if (session && session.code) {
+      const membres = JSON.parse(localStorage.getItem('op_membres_securise') || '{}');
+      const membre = membres[session.code];
+      if (membre) { memberName = membre.nom || memberName; currentSector = membre.secteur; }
+      memberCode = session.code;
+    }
+  } catch(e) {}
+  document.getElementById('memberName').innerText = memberName;
+  document.getElementById('memberCode').innerText = memberCode;
+  const secteurLabels = {
+    'restaurant':'🍔 Restaurant','friperie':'👕 Friperie','boutique':'🏪 Boutique',
+    'mobilemoney':'💸 Mobile Money','coiffure':'💇 Coiffure','ecommerce':'🛒 E-commerce'
+  };
+  const sectorDisplay = (currentSector && secteurLabels[currentSector]) ? secteurLabels[currentSector] : (currentSector || 'Générique');
+  document.getElementById('sectorDisplay').innerHTML = `🏷️ ${sectorDisplay}`;
+
+  // Checklist adaptée au secteur
+  const sectorChecklists = {
+    'restaurant': [
+      "🍽️ Contrôle des dates de péremption (produits frais)",
+      "🧊 Température des réfrigérateurs conforme",
+      "🧹 Nettoyage des zones de stockage alimentaire",
+      "📦 Rotation FIFO des denrées périssables",
+      "📋 Mise à jour des fiches fournisseurs"
+    ],
+    'friperie': [
+      "👕 Vérification état des vêtements en stock",
+      "🧹 Nettoyage et désinfection des espaces",
+      "🏷️ Étiquetage des prix et tailles visible",
+      "📦 Réassort des articles les plus demandés",
+      "🔄 Retour des invendus abîmés"
+    ],
+    'boutique': [
+      "📦 Inventaire tournant hebdomadaire",
+      "🏷️ Mise à jour des étiquettes prix",
+      "🧹 Nettoyage rayon et mise en avant",
+      "📊 Relevé des produits sous seuil",
+      "📋 Commande fournisseurs programmée"
+    ]
+  };
+  let checklistItems = [];
+  const defaultChecklist = [
+    "🔍 Vérification physique des stocks",
+    "📅 Contrôle des dates de péremption (lots)",
+    "🧹 Nettoyage zone de stockage",
+    "📄 Mise à jour fiches fournisseurs",
+    "✍️ Validation hebdomadaire responsable"
+  ];
+  const baseChecklist = (currentSector && sectorChecklists[currentSector]) ? sectorChecklists[currentSector] : defaultChecklist;
+  checklistItems = baseChecklist.map((label, idx) => ({ id: `chk_${idx}`, label: label, checked: false }));
+
+  // Charger l'état sauvegardé de la checklist
+  const savedChecks = JSON.parse(localStorage.getItem('module2_checklist')) || {};
+  checklistItems = checklistItems.map(item => ({ ...item, checked: savedChecks[item.id] === true }));
+
+  // Stocker les données
+  let produits = JSON.parse(localStorage.getItem('module2_stock')) || [
+    { id: 101, nom: 'Farine de blé', initial: 120, entrees: 0, sorties: 0, minSeuil: 25 },
+    { id: 102, nom: 'Huile de tournesol', initial: 65, entrees: 0, sorties: 0, minSeuil: 12 },
+    { id: 103, nom: 'Sucre en poudre', initial: 45, entrees: 0, sorties: 0, minSeuil: 10 }
+  ];
+  let lotsFifo = JSON.parse(localStorage.getItem('module2_fifo_lots')) || [
+    { id: 'lot1', produitNom: 'Farine de blé', quantite: 80, dateExp: '2026-05-15' },
+    { id: 'lot2', produitNom: 'Farine de blé', quantite: 45, dateExp: '2026-08-20' },
+    { id: 'lot3', produitNom: 'Huile de tournesol', quantite: 40, dateExp: '2026-06-01' },
+    { id: 'lot4', produitNom: 'Sucre en poudre', quantite: 30, dateExp: '2026-07-10' }
+  ];
+
+  let stockChart = null;
+
+  function saveAllData() {
+    localStorage.setItem('module2_stock', JSON.stringify(produits));
+    localStorage.setItem('module2_fifo_lots', JSON.stringify(lotsFifo));
+    const checkState = {};
+    checklistItems.forEach(c => { checkState[c.id] = c.checked; });
+    localStorage.setItem('module2_checklist', JSON.stringify(checkState));
+    renderAll();
+    alert("✅ Toutes les données du module 2 ont été sauvegardées.");
+  }
+
+  function calculStockFinal(p) { return p.initial + p.entrees - p.sorties; }
+
+  function renderAll() {
+    renderInventaire();
+    renderFifo();
+    renderSeuils();
+    renderChecklist();
+    updateChart();
+  }
+
+  function renderInventaire() {
+    const tbody = document.getElementById('inventaireBody');
+    tbody.innerHTML = '';
+    let alertCount = 0, totalUnits = 0;
+    produits.forEach(prod => {
+      const stockFinal = calculStockFinal(prod);
+      totalUnits += stockFinal;
+      if (stockFinal <= prod.minSeuil) alertCount++;
+      const row = tbody.insertRow();
+      row.insertCell(0).innerHTML = `<strong>${escapeHtml(prod.nom)}</strong>`;
+      row.insertCell(1).innerHTML = `<input type="number" step="1" value="${prod.initial}" onchange="updateProduct(${prod.id},'initial',this.value)">`;
+      row.insertCell(2).innerHTML = `<input type="number" step="1" value="${prod.entrees}" onchange="updateProduct(${prod.id},'entrees',this.value)">`;
+      row.insertCell(3).innerHTML = `<input type="number" step="1" value="${prod.sorties}" onchange="updateProduct(${prod.id},'sorties',this.value)">`;
+      row.insertCell(4).innerHTML = `<span style="color:${stockFinal <= prod.minSeuil ? 'var(--danger)' : 'var(--primary)'}">${stockFinal}</span>`;
+      row.insertCell(5).innerHTML = `<input type="number" step="1" value="${prod.minSeuil}" onchange="updateProduct(${prod.id},'minSeuil',this.value)" style="width:80px;">`;
+      row.insertCell(6).innerHTML = `<button class="btn-danger btn-sm" onclick="deleteProduct(${prod.id})">🗑️</button>`;
+    });
+    document.getElementById('totalProductsCount').innerText = produits.length;
+    document.getElementById('globalAlertsCount').innerText = alertCount;
+    document.getElementById('totalStockValue').innerText = totalUnits;
+  }
+
+  window.updateProduct = (id, field, value) => {
+    const prod = produits.find(p => p.id === id);
+    if (prod) {
+      prod[field] = parseFloat(value) || 0;
+      saveAllData();
+    }
+  };
+  window.deleteProduct = (id) => {
+    if (confirm("Supprimer ce produit ?")) {
+      produits = produits.filter(p => p.id !== id);
+      saveAllData();
+    }
+  };
+  function ajouterProduit() {
+    const nom = prompt("Nom du produit :");
+    if (nom && nom.trim()) {
+      produits.push({ id: Date.now(), nom: nom.trim(), initial: 0, entrees: 0, sorties: 0, minSeuil: 5 });
+      saveAllData();
+    }
+  }
+
+  function renderFifo() {
+    const container = document.getElementById('fifoContainer');
+    if (!container) return;
+    if (lotsFifo.length === 0) { container.innerHTML = '<div class="card" style="text-align:center">Aucun lot en stock. Ajoutez un lot !</div>'; return; }
+    const sorted = [...lotsFifo].sort((a,b) => new Date(a.dateExp) - new Date(b.dateExp));
+    container.innerHTML = '';
+    const today = new Date(); today.setHours(0,0,0,0);
+    for (let lot of sorted) {
+      const expDate = new Date(lot.dateExp);
+      const diffDays = Math.ceil((expDate - today) / (1000*3600*24));
+      let statusClass = '', statusText = '';
+      if (diffDays < 0) { statusClass = 'expired'; statusText = '⚠️ EXPIRÉ'; }
+      else if (diffDays <= 7) { statusClass = 'critical'; statusText = `🔥 ${diffDays} jour(s)`; }
+      else { statusText = `✅ valide (${diffDays} j)`; }
+      const card = document.createElement('div');
+      card.className = `fifo-card ${statusClass}`;
+      card.innerHTML = `
+        <div><strong>${escapeHtml(lot.produitNom)}</strong><br><span style="font-size:0.75rem;">Lot #${lot.id}</span><br><small>Exp: ${lot.dateExp}</small></div>
+        <div><span class="badge">Qté: ${lot.quantite} u</span><br><span class="badge" style="background:${diffDays<0?'#f8d7da':'#d1e7dd'}">${statusText}</span></div>
+      `;
+      container.appendChild(card);
+    }
+  }
+
+  function renderSeuils() {
+    const tbody = document.getElementById('seuilsBody');
+    tbody.innerHTML = '';
+    produits.forEach(prod => {
+      const stockFinal = calculStockFinal(prod);
+      const statut = stockFinal <= prod.minSeuil ? '🚨 RÉAPPROVISIONNER' : '✅ Stock suffisant';
+      const row = tbody.insertRow();
+      row.insertCell(0).innerText = prod.nom;
+      row.insertCell(1).innerText = stockFinal;
+      row.insertCell(2).innerText = prod.minSeuil;
+      row.insertCell(3).innerHTML = `<span style="color:${stockFinal <= prod.minSeuil ? 'var(--danger)' : 'var(--primary)'}">${statut}</span>`;
+      row.insertCell(4).innerHTML = `<button class="btn-outline btn-sm" onclick="modifierSeuil(${prod.id})">✏️ Modifier seuil</button>`;
+    });
+  }
+  window.modifierSeuil = (id) => {
+    const prod = produits.find(p => p.id === id);
+    if (!prod) return;
+    const newSeuil = prompt(`Nouveau seuil d'alerte pour ${prod.nom} :`, prod.minSeuil);
+    if (newSeuil !== null && !isNaN(parseFloat(newSeuil))) {
+      prod.minSeuil = parseFloat(newSeuil);
+      saveAllData();
+    }
+  };
+
+  function renderChecklist() {
+    const container = document.getElementById('checklistRender');
+    if (!container) return;
+    container.innerHTML = '';
+    checklistItems.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'check-item';
+      div.innerHTML = `
+        <input type="checkbox" id="chk_${item.id}" ${item.checked ? 'checked' : ''} onchange="toggleChecklist(${idx})">
+        <label for="chk_${item.id}" style="flex:1; cursor:pointer;">${escapeHtml(item.label)}</label>
+      `;
+      container.appendChild(div);
+    });
+    // Message sectoriel personnalisé
+    const adviceDiv = document.getElementById('sectorChecklistAdvice');
+    if (currentSector === 'restaurant') adviceDiv.innerHTML = "💡 Astuce : pour un restaurant, la rotation FIFO est cruciale pour éviter les pertes alimentaires. Vérifiez deux fois par semaine les DLC.";
+    else if (currentSector === 'friperie') adviceDiv.innerHTML = "💡 Pensez à vérifier l'état des textiles lors de chaque réassort. Un article abîmé doit être retiré immédiatement.";
+    else adviceDiv.innerHTML = "💡 Une checklist hebdomadaire bien suivie évite les ruptures et les invendus. Personnalisez‑la selon vos besoins.";
+  }
+  window.toggleChecklist = (idx) => {
+    checklistItems[idx].checked = !checklistItems[idx].checked;
+    saveAllData();
+  };
+  function resetChecklist() {
+    if (confirm("Remettre à zéro toutes les cases de la checklist ?")) {
+      checklistItems.forEach(i => i.checked = false);
+      saveAllData();
+    }
+  }
+
+  function updateChart() {
+    const ctx = document.getElementById('stockChart')?.getContext('2d');
+    if (!ctx) return;
+    if (stockChart) stockChart.destroy();
+    stockChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: produits.map(p => p.nom), datasets: [{ label: 'Stock actuel (unités)', data: produits.map(p => calculStockFinal(p)), backgroundColor: '#1a6d3f', borderRadius: 8 }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+  }
+
+  function ajouterLot() {
+    const produitNom = prompt("Nom du produit :");
+    if (!produitNom) return;
+    const qty = parseFloat(prompt("Quantité du lot :"));
+    if (isNaN(qty) || qty <= 0) return alert("Quantité invalide");
+    const exp = prompt("Date d'expiration (AAAA-MM-JJ) :");
+    if (!exp || !/^\d{4}-\d{2}-\d{2}$/.test(exp)) return alert("Format date requis AAAA-MM-JJ");
+    lotsFifo.push({ id: 'lot_' + Date.now(), produitNom: produitNom.trim(), quantite: qty, dateExp: exp });
+    saveAllData();
+  }
+  function consommerLotAncien() {
+    if (lotsFifo.length === 0) { alert("Aucun lot disponible."); return; }
+    const sorted = [...lotsFifo].sort((a,b) => new Date(a.dateExp) - new Date(b.dateExp));
+    const lot = sorted[0];
+    const maxQty = lot.quantite;
+    let qty = parseFloat(prompt(`Consommer combien de "${lot.produitNom}" (exp: ${lot.dateExp}) ? Max: ${maxQty}`, maxQty));
+    if (isNaN(qty) || qty <= 0) return;
+    if (qty > lot.quantite) { alert(`Max: ${lot.quantite}`); return; }
+    lot.quantite -= qty;
+    const produitCorrespondant = produits.find(p => p.nom.toLowerCase() === lot.produitNom.toLowerCase());
+    if (produitCorrespondant) produitCorrespondant.sorties += qty;
+    if (lot.quantite <= 0) lotsFifo = lotsFifo.filter(l => l.id !== lot.id);
+    saveAllData();
+  }
+
+  function exporterInventairePDF() {
+    const element = document.getElementById('inventaire');
+    html2pdf().set({ margin: 0.5, filename: `Inventaire_${memberName}_${sectorDisplay}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } }).from(element).save();
+  }
+  function exporterChecklistPDF() {
+    const element = document.getElementById('checklist');
+    html2pdf().set({ margin: 0.5, filename: `Checklist_Qualite_${memberName}_${sectorDisplay}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } }).from(element).save();
+  }
+
+  function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+  // Navigation
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.nav-tab[data-tab="${tabId}"]`).classList.add('active');
+    if (tabId === 'inventaire') updateChart();
+  }
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => { const tab = btn.getAttribute('data-tab'); if(tab) switchTab(tab); });
+  });
+
+  function retourDashboard() { if (window.parent !== window) window.parent.postMessage('fermerModal', '*'); else window.location.href = 'index.html'; }
+  function deconnecter() { localStorage.removeItem('op_local_session'); if (window.parent !== window) window.parent.location.reload(); else window.location.href = 'index.html'; }
+  window.retourDashboard = retourDashboard;
+  window.deconnecter = deconnecter;
+
+  // Initialisation
+  renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Module 7 – Supervision Globale | Opérateur Local™</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+
+    :root {
+      --primary: #8e44ad;
+      --primary-dark: #6c3483;
+      --primary-light: #f3e8ff;
+      --accent: #f39c12;
+      --danger: #e74c3c;
+      --success: #27ae60;
+      --gray-100: #f8f9fa;
+      --gray-300: #dee2e6;
+      --gray-600: #6c757d;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--primary-light) 0%, #e8d5f5 100%);
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    /* Barre admin */
+    .admin-bar {
+      background: linear-gradient(135deg, #2c3e50, #1a252f);
+      color: white;
+      padding: 0.6rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+      border-radius: 16px;
+      margin-bottom: 1rem;
+    }
+    .btn-logout {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 0.4rem 1rem;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.3); }
+
+    /* En-tête */
+    .module-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 1.2rem;
+      border-radius: 24px;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    .module-header h1 { font-size: 1.6rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+    .module-header p { opacity: 0.9; margin-top: 0.3rem; }
+
+    /* Grille des stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 20px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); }
+    .stat-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+    .stat-label { font-size: 0.8rem; color: var(--gray-600); }
+
+    /* Cartes */
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      color: var(--primary-dark);
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 1rem;
+    }
+
+    /* Boutons */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 40px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+      font-size: 0.8rem;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-warning { background: var(--accent); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-sm { padding: 0.3rem 0.7rem; font-size: 0.7rem; }
+
+    /* Tableaux */
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.7rem; text-align: left; border-bottom: 1px solid var(--gray-300); }
+    th { background: var(--primary-light); font-weight: 600; color: var(--primary-dark); }
+    tr:hover { background: #faf5ff; }
+
+    /* Badges et états */
+    .status-active { color: var(--success); font-weight: bold; }
+    .status-expired { color: var(--danger); font-weight: bold; }
+    .status-warning { color: var(--accent); font-weight: bold; }
+    .forfait-badge, .sector-badge {
+      background: #f3e8ff;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      display: inline-block;
+    }
+    .sector-badge { background: #e8f5e9; color: #1a6d3f; }
+    .expiration-urgent { background: #fee2e2; color: var(--danger); padding: 0.2rem 0.5rem; border-radius: 20px; font-size: 0.7rem; }
+    .expiration-soon { background: #fff3e0; color: var(--accent); padding: 0.2rem 0.5rem; border-radius: 20px; font-size: 0.7rem; }
+
+    /* Filtres et formulaires */
+    .filter-bar {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 0.5rem;
+      border-radius: 30px;
+      border: 1px solid var(--gray-300);
+    }
+    .add-form {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .add-form input, .add-form select {
+      padding: 0.5rem;
+      border-radius: 12px;
+      border: 1px solid var(--gray-300);
+      flex: 1;
+      min-width: 140px;
+    }
+    .actions-row { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+
+    /* Graphique */
+    .chart-container { height: 280px; margin: 1rem 0; }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      color: var(--gray-600);
+      font-size: 0.7rem;
+    }
+
+    @media (max-width: 700px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .module-header h1 { font-size: 1.3rem; }
+      .add-form { flex-direction: column; }
+      .actions-row { flex-direction: column; }
+      .btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- BARRE SESSION ADMIN -->
+<div class="admin-bar">
+  <span>👑 <strong>Administrateur</strong></span>
+  <span>🔒 Module 7 – Supervision Globale</span>
+  <button class="btn-logout" onclick="deconnecterAdmin()">🚪 Déconnexion</button>
+</div>
+
+<div class="module-header">
+  <h1><span>📈</span> Module 7 – Supervision Globale <span>👑</span></h1>
+  <p>Tableau de bord superviseur · Gestion des forfaits · Expiration automatique</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">🏪</div><div class="stat-value" id="totalCommercants">0</div><div class="stat-label">Commerçants actifs</div></div>
+  <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-value" id="totalExpirationsSoon">0</div><div class="stat-label">Expire dans &lt;7j</div></div>
+  <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-value" id="totalExpired">0</div><div class="stat-label">Codes expirés</div></div>
+  <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value" id="totalSessions">0</div><div class="stat-label">Sessions actives</div></div>
+  <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value" id="chiffreAffaire">0</div><div class="stat-label">CA total simulé (FCFA)</div></div>
+</div>
+
+<div class="card">
+  <h2>📊 Évolution des inscriptions</h2>
+  <div class="filter-bar">
+    <label>Période :</label>
+    <select id="periodeSelect" onchange="changerPeriode()">
+      <option value="7">7 derniers jours</option>
+      <option value="30" selected>30 derniers jours</option>
+      <option value="90">90 derniers jours</option>
+    </select>
+    <button class="btn btn-outline" onclick="exporterPDF()">📄 Exporter rapport PDF</button>
+    <button class="btn btn-primary" onclick="rafraichirTout()">🔄 Actualiser</button>
+  </div>
+  <div class="chart-container"><canvas id="evolutionChart"></canvas></div>
+</div>
+
+<div class="card">
+  <h2>➕ Ajouter un commerçant</h2>
+  <div class="add-form">
+    <input type="text" id="newCode" placeholder="Code (ex: G8rst#)" maxlength="12">
+    <input type="text" id="newNom" placeholder="Nom du commerce">
+    <select id="newForfait">
+      <option value="30">📅 30 jours</option><option value="45">📅 45 jours</option>
+      <option value="60">📅 60 jours</option><option value="90">📅 90 jours</option>
+      <option value="180">📅 6 mois (180j)</option><option value="365">📅 1 an (365j)</option>
+    </select>
+    <select id="newSecteur">
+      <option value="">🏢 Secteur (optionnel)</option>
+      <option value="friperie">👕 Friperie</option><option value="boutique">🏪 Boutique</option>
+      <option value="restaurant">🍔 Fast food</option><option value="mobilemoney">💸 Mobile Money</option>
+      <option value="coiffure">💇 Coiffure</option><option value="ecommerce">🛒 E-commerce</option>
+    </select>
+    <button class="btn btn-primary" onclick="ajouterCommercant()">➕ Ajouter</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📋 Liste des commerçants</h2>
+  <div class="filter-bar">
+    <input type="text" id="searchInput" placeholder="🔍 Rechercher nom ou code..." oninput="filtrerTableau()">
+    <select id="sectorFilter" onchange="filtrerTableau()"><option value="">Tous les secteurs</option></select>
+    <button class="btn btn-outline btn-sm" onclick="exporterCSV()">📥 CSV</button>
+    <button class="btn btn-outline btn-sm" onclick="exporterJSON()">📥 JSON</button>
+    <button class="btn btn-warning btn-sm" onclick="verifierExpirations()">🔄 Vérifier expirations</button>
+  </div>
+  <div class="table-wrapper">
+    <table id="commercantsTable">
+      <thead><tr><th>Code</th><th>Nom</th><th>Secteur</th><th>Création</th><th>Forfait</th><th>Expiration</th><th>Statut</th><th>Actions</th></tr></thead>
+      <tbody id="commercantsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>👥 Sessions actives</h2>
+  <div id="sessionsContainer"></div>
+</div>
+
+<div class="card">
+  <h2>📌 Alertes et recommandations</h2>
+  <div id="alertsContainer"></div>
+</div>
+
+<footer>Module 7 – Opérateur Local™ · Données synchronisées avec la suite commerçant</footer>
+
+<script>
+  // ========== 1. VÉRIFICATION SESSION ADMIN ==========
+  (function(){
+    const adminSession = localStorage.getItem('op_admin_session');
+    if (!adminSession) {
+      alert("⛔ Accès réservé à l'administrateur.");
+      window.location.href = 'index.html';
+      return;
+    }
+    try {
+      const session = JSON.parse(adminSession);
+      if (Date.now() > session.expires) {
+        localStorage.removeItem('op_admin_session');
+        alert("⌛ Session admin expirée.");
+        window.location.href = 'index.html';
+      }
+    } catch(e) { window.location.href = 'index.html'; }
+  })();
+
+  // ========== 2. DONNÉES PARTAGÉES ==========
+  const SECTEURS = {
+    "friperie":"👕 Friperie","boutique":"🏪 Boutique","restaurant":"🍔 Fast food",
+    "mobilemoney":"💸 Mobile Money","coiffure":"💇 Coiffure","ecommerce":"🛒 E-commerce"
+  };
+  // Compléter pour l'affichage
+  function getSecteurNom(key) { return SECTEURS[key] || (key ? key : 'Non défini'); }
+
+  function getMembres() { return JSON.parse(localStorage.getItem('op_membres_securise') || '{}'); }
+  function sauvegarderMembres(membres) { localStorage.setItem('op_membres_securise', JSON.stringify(membres)); }
+  function getSessions() { return JSON.parse(localStorage.getItem('op_sessions_actives') || '{}'); }
+  function libererSession(code) { let s = getSessions(); delete s[code]; localStorage.setItem('op_sessions_actives', JSON.stringify(s)); }
+
+  function calculerExpiration(jours) { let d = new Date(); d.setDate(d.getDate() + jours); return d.toISOString().split('T')[0]; }
+  function getForfaitLibelle(jours) { const map = {30:"30j",45:"45j",60:"60j",90:"90j",180:"6 mois",365:"1 an"}; return map[jours] || `${jours}j`; }
+  function getStatutExpiration(dateExp) {
+    if (!dateExp) return { status:'active', text:'', class:'status-active' };
+    const today = new Date().toISOString().split('T')[0];
+    if (dateExp < today) return { status:'expired', text:'❌ Expiré', class:'status-expired' };
+    const diff = Math.ceil((new Date(dateExp) - new Date()) / (1000*3600*24));
+    if (diff <= 7) return { status:'warning', text:`⚠️ ${diff}j`, class:'status-warning' };
+    return { status:'active', text:'✅ Valide', class:'status-active' };
+  }
+
+  function verifierExpirations() {
+    let membres = getMembres();
+    let modif = false;
+    const today = new Date().toISOString().split('T')[0];
+    for (let [code, data] of Object.entries(membres)) {
+      if (data.dateExpiration && data.actif && data.dateExpiration < today) {
+        data.actif = false;
+        libererSession(code);
+        modif = true;
+      }
+    }
+    if (modif) { sauvegarderMembres(membres); alert("✅ Expirations vérifiées et désactivées."); }
+    else alert("✅ Aucune expiration détectée.");
+    rafraichirTout();
+  }
+
+  // ========== 3. RAFRAÎCHISSEMENT GLOBAL ==========
+  let allCommercants = [];
+  function rafraichirTout() {
+    const membres = getMembres();
+    const sessions = getSessions();
+    let actifs = 0, soon = 0, expired = 0, totalCA = 0;
+    const aujourdhui = new Date();
+    const liste = [];
+    for (let [code, data] of Object.entries(membres)) {
+      if (data.actif) actifs++;
+      if (data.dateExpiration) {
+        const diff = Math.ceil((new Date(data.dateExpiration) - aujourdhui) / (1000*3600*24));
+        if (diff <= 7 && diff > 0) soon++;
+        if (diff < 0) expired++;
+      }
+      // Simulation CA (cohérent avec module principal)
+      let seed = 0;
+      for(let i=0;i<code.length;i++) seed += code.charCodeAt(i);
+      const ca = (seed % 500000) + 100000;
+      if (data.actif) totalCA += ca;
+      const expStatus = getStatutExpiration(data.dateExpiration);
+      liste.push({
+        code, nom: data.nom, secteur: data.secteur || '', secteurAff: getSecteurNom(data.secteur),
+        dateCreation: data.dateCreation || '---', forfait: data.forfait || '---',
+        dateExpiration: data.dateExpiration, actif: data.actif,
+        expirationStatus: expStatus.status, expirationText: expStatus.text, expirationClass: expStatus.class,
+        ca: ca
+      });
+    }
+    document.getElementById('totalCommercants').innerText = actifs;
+    document.getElementById('totalExpirationsSoon').innerText = soon;
+    document.getElementById('totalExpired').innerText = expired;
+    document.getElementById('totalSessions').innerText = Object.keys(sessions).length;
+    document.getElementById('chiffreAffaire').innerText = totalCA.toLocaleString();
+    allCommercants = liste;
+    // Remplir filtre secteurs
+    const sectorFilter = document.getElementById('sectorFilter');
+    const secteursUniq = [...new Set(liste.map(c => c.secteur).filter(s => s))];
+    sectorFilter.innerHTML = '<option value="">Tous les secteurs</option>' + secteursUniq.map(s => `<option value="${s}">${getSecteurNom(s)}</option>`).join('');
+    filtrerTableau();
+
+    // Sessions actives
+    let sessionsHtml = '<div class="table-wrapper"><table><thead><tr><th>Code</th><th>Connecté depuis</th></tr></thead><tbody>';
+    if (Object.keys(sessions).length === 0) sessionsHtml += '<tr><td colspan="2" style="text-align:center">Aucune session active</td></tr>';
+    else for (let [code, data] of Object.entries(sessions)) {
+      sessionsHtml += `<tr><td><code>${code}</code></td><td>${new Date(data.timestamp).toLocaleString('fr-FR')}</td></tr>`;
+    }
+    sessionsHtml += '</tbody></table></div>';
+    document.getElementById('sessionsContainer').innerHTML = sessionsHtml;
+
+    // Alertes
+    let alerts = [];
+    if (soon > 0) alerts.push(`⚠️ ${soon} code(s) expire(nt) dans moins de 7 jours`);
+    if (expired > 0) alerts.push(`❌ ${expired} code(s) expiré(s) - Renouvelez ou supprimez-les`);
+    if (actifs < 3) alerts.push(`📊 Objectif : atteindre 10 commerçants actifs (actuellement: ${actifs})`);
+    document.getElementById('alertsContainer').innerHTML = alerts.length ? alerts.map(a => `<div style="background:#fff3e0; padding:0.5rem; border-radius:12px; margin-bottom:0.5rem;">${a}</div>`).join('') : '<p style="color:#27ae60;">✅ Tous les indicateurs sont au vert !</p>';
+
+    updateGraphique();
+  }
+
+  function filtrerTableau() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const sector = document.getElementById('sectorFilter').value;
+    const filtered = allCommercants.filter(c => 
+      (c.code.toLowerCase().includes(search) || c.nom.toLowerCase().includes(search)) &&
+      (sector === '' || c.secteur === sector)
+    );
+    const tbody = document.getElementById('commercantsBody');
+    tbody.innerHTML = '';
+    for (let c of filtered) {
+      const expireClass = c.expirationStatus === 'warning' ? 'expiration-soon' : (c.expirationStatus === 'expired' ? 'expiration-urgent' : '');
+      tbody.innerHTML += `
+        <tr>
+          <td><code>${c.code}</code></td>
+          <td><strong>${c.nom}</strong></td>
+          <td><span class="sector-badge">${c.secteurAff}</span></td>
+          <td>${c.dateCreation}</td>
+          <td><span class="forfait-badge">📅 ${c.forfait}</span></td>
+          <td class="${c.expirationClass}">${c.dateExpiration || '---'}<br><span class="${expireClass}">${c.expirationText}</span></td>
+          <td><span class="${c.actif ? 'status-active' : 'status-expired'}">${c.actif ? '✅ Actif' : '❌ Inactif'}</span></td>
+          <td><div class="actions-row">
+            <button class="btn btn-warning btn-sm" onclick="renouvelerCode('${c.code}')">🔄 Renouveler</button>
+            <button class="btn btn-outline btn-sm" onclick="prolongerCode('${c.code}',30)">+30j</button>
+            <button class="btn btn-primary btn-sm" onclick="modifierSecteur('${c.code}')">🏢 Secteur</button>
+            <button class="btn ${c.actif ? 'btn-danger' : 'btn-success'} btn-sm" onclick="toggleActif('${c.code}')">${c.actif ? 'Désactiver' : 'Activer'}</button>
+            <button class="btn btn-danger btn-sm" onclick="supprimerCommercant('${c.code}')">🗑️</button>
+          </div></td>
+        </tr>
+      `;
+    }
+  }
+
+  // ========== 4. GESTION DES COMMERÇANTS ==========
+  function ajouterCommercant() {
+    const code = document.getElementById('newCode').value.trim();
+    const nom = document.getElementById('newNom').value.trim();
+    const forfaitJours = parseInt(document.getElementById('newForfait').value);
+    const secteur = document.getElementById('newSecteur').value;
+    if (!code || !nom) { alert("Code et nom requis"); return; }
+    let membres = getMembres();
+    if (membres[code]) { alert("Code déjà existant"); return; }
+    const dateCreation = new Date().toISOString().split('T')[0];
+    const dateExpiration = calculerExpiration(forfaitJours);
+    membres[code] = {
+      nom, actif: true, dateCreation, dateExpiration,
+      forfait: getForfaitLibelle(forfaitJours), actifAuto: true,
+      secteur: secteur || null
+    };
+    sauvegarderMembres(membres);
+    document.getElementById('newCode').value = '';
+    document.getElementById('newNom').value = '';
+    rafraichirTout();
+    alert(`✅ ${nom} ajouté, expire le ${dateExpiration}`);
+  }
+
+  function renouvelerCode(code) {
+    let d = prompt("Durée en jours (30,45,60,90,180,365):", "30");
+    if (!d) return;
+    const jours = parseInt(d);
+    if (![30,45,60,90,180,365].includes(jours)) { alert("Durée invalide"); return; }
+    let membres = getMembres();
+    if (membres[code]) {
+      membres[code].dateExpiration = calculerExpiration(jours);
+      membres[code].forfait = getForfaitLibelle(jours);
+      membres[code].actif = true;
+      sauvegarderMembres(membres);
+      rafraichirTout();
+      alert(`✅ Code ${code} renouvelé jusqu'au ${membres[code].dateExpiration}`);
+    }
+  }
+
+  function prolongerCode(code, jours) {
+    let membres = getMembres();
+    if (membres[code]) {
+      let newDate = new Date(membres[code].dateExpiration || new Date());
+      newDate.setDate(newDate.getDate() + jours);
+      membres[code].dateExpiration = newDate.toISOString().split('T')[0];
+      membres[code].actif = true;
+      sauvegarderMembres(membres);
+      rafraichirTout();
+      alert(`✅ Prolongation de ${jours} jours effectuée`);
+    }
+  }
+
+  function modifierSecteur(code) {
+    const liste = Object.entries(SECTEURS).map(([k,v]) => `${k}: ${v}`).join("\n");
+    const secteur = prompt(`Nouveau secteur pour ${code} :\n\n${liste}\n\nTapez la clé (ex: friperie):`);
+    if (secteur && SECTEURS[secteur]) {
+      let membres = getMembres();
+      membres[code].secteur = secteur;
+      sauvegarderMembres(membres);
+      rafraichirTout();
+      alert(`✅ Secteur ${SECTEURS[secteur]} attribué`);
+    } else if (secteur !== null) alert("Secteur invalide");
+  }
+
+  function toggleActif(code) {
+    let membres = getMembres();
+    if (membres[code]) {
+      membres[code].actif = !membres[code].actif;
+      if (!membres[code].actif) libererSession(code);
+      sauvegarderMembres(membres);
+      rafraichirTout();
+    }
+  }
+
+  function supprimerCommercant(code) {
+    if (!confirm(`Supprimer définitivement ${code} ?`)) return;
+    let membres = getMembres();
+    libererSession(code);
+    delete membres[code];
+    sauvegarderMembres(membres);
+    rafraichirTout();
+  }
+
+  // ========== 5. EXPORTS ==========
+  function exporterCSV() {
+    let csv = "Code,Nom,Secteur,Date creation,Date expiration,Forfait,Statut\n";
+    const membres = getMembres();
+    for (let [code, d] of Object.entries(membres)) {
+      csv += `${code},${d.nom},${d.secteur||''},${d.dateCreation||''},${d.dateExpiration||''},${d.forfait||''},${d.actif?'Actif':'Inactif'}\n`;
+    }
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `commercants_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  function exporterJSON() {
+    const data = { commercants: getMembres(), sessions: getSessions(), exportDate: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function exporterPDF() {
+    const element = document.querySelector('.stats-grid').nextElementSibling;
+    html2pdf().set({ margin:0.5, filename:`supervision_${new Date().toISOString().slice(0,10)}.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2}, jsPDF:{unit:'in',format:'a4',orientation:'landscape'} }).from(element).save();
+  }
+
+  // ========== 6. GRAPHIQUE ÉVOLUTION ==========
+  let evolutionChart = null;
+  let currentPeriode = 30;
+  function genererDonneesEvolution(jours) {
+    const labels = [];
+    const data = [];
+    const aujourdhui = new Date();
+    const membres = getMembres();
+    const inscritsParJour = {};
+    for (let [, d] of Object.entries(membres)) {
+      if (d.dateCreation) inscritsParJour[d.dateCreation] = (inscritsParJour[d.dateCreation] || 0) + 1;
+    }
+    for (let i = jours; i >= 0; i--) {
+      const date = new Date(aujourdhui);
+      date.setDate(aujourdhui.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      labels.push(date.toLocaleDateString('fr-FR', {day:'2-digit', month:'short'}));
+      data.push(inscritsParJour[dateStr] || 0);
+    }
+    return { labels, data };
+  }
+  function updateGraphique() {
+    const { labels, data } = genererDonneesEvolution(currentPeriode);
+    const ctx = document.getElementById('evolutionChart').getContext('2d');
+    if (evolutionChart) evolutionChart.destroy();
+    evolutionChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: labels, datasets: [{ label: 'Nouvelles inscriptions', data: data, borderColor: '#8e44ad', backgroundColor: 'rgba(142,68,173,0.1)', borderWidth: 3, fill: true, tension: 0.3, pointBackgroundColor: '#8e44ad', pointRadius: 3 }] },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'Nombre d\'inscriptions' } } } }
+    });
+  }
+  function changerPeriode() { currentPeriode = parseInt(document.getElementById('periodeSelect').value); updateGraphique(); }
+
+  // ========== 7. DÉCONNEXION ==========
+  function deconnecterAdmin() { localStorage.removeItem('op_admin_session'); window.location.href = 'index.html'; }
+
+  // ========== INITIALISATION ==========
+  window.rafraichirTout = rafraichirTout;
+  window.ajouterCommercant = ajouterCommercant;
+  window.renouvelerCode = renouvelerCode;
+  window.prolongerCode = prolongerCode;
+  window.modifierSecteur = modifierSecteur;
+  window.toggleActif = toggleActif;
+  window.supprimerCommercant = supprimerCommercant;
+  window.exporterCSV = exporterCSV;
+  window.exporterJSON = exporterJSON;
+  window.exporterPDF = exporterPDF;
+  window.verifierExpirations = verifierExpirations;
+  window.deconnecterAdmin = deconnecterAdmin;
+  window.filtrerTableau = filtrerTableau;
+  window.changerPeriode = changerPeriode;
+
+  rafraichirTout();
+  setInterval(rafraichirTout, 30000);
+</script>
+</body>
+</html>

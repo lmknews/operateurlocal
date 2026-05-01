@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Opérateur Local – Suite Complète | Accès Sécurisé</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    :root {
+      --primary: #1a6d3f;
+      --primary-dark: #0f4a2a;
+      --primary-light: #e8f5e9;
+      --accent: #f39c12;
+      --danger: #e74c3c;
+      --warning: #f39c12;
+      --gray-100: #f8f9fa;
+      --gray-300: #dee2e6;
+      --gray-600: #6c757d;
+      --gray-800: #343a40;
+    }
+
+    body {
+      background: linear-gradient(135deg, #f0f7f0 0%, #e8f0ea 100%);
+      min-height: 100vh;
+    }
+
+    /* Page de login */
+    .login-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0f2e1a 0%, #1a5c38 100%);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.5s ease;
+    }
+    .login-box {
+      background: white;
+      border-radius: 48px;
+      padding: 2.5rem;
+      max-width: 450px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+      animation: fadeInUp 0.5s ease;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .login-logo {
+      font-size: 4rem;
+      margin-bottom: 0.5rem;
+    }
+    .login-box h2 {
+      color: var(--primary);
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+    .login-box p {
+      color: var(--gray-600);
+      font-size: 0.85rem;
+      margin-bottom: 1.8rem;
+    }
+    .login-input {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 50px;
+      border: 2px solid #e0e0e0;
+      font-size: 1.2rem;
+      text-align: center;
+      letter-spacing: 4px;
+      font-weight: bold;
+      margin-bottom: 1rem;
+      transition: 0.2s;
+    }
+    .login-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26,109,63,0.2);
+    }
+    .login-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      transition: 0.2s;
+    }
+    .login-btn:hover {
+      background: var(--primary-dark);
+      transform: scale(1.02);
+    }
+    .login-error {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 0.7rem;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      margin-top: 1rem;
+      display: none;
+    }
+    .login-info {
+      background: #f0f7f0;
+      padding: 1rem;
+      border-radius: 24px;
+      margin-top: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--gray-600);
+    }
+
+    /* Session bar */
+    .session-bar {
+      background: var(--primary-dark);
+      color: white;
+      padding: 0.6rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+    .btn-logout {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 0.4rem 1.2rem;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+    .member-badge {
+      background: rgba(255,255,255,0.15);
+      padding: 0.3rem 0.8rem;
+      border-radius: 30px;
+    }
+    .sector-badge {
+      background: #f39c12;
+      color: #333;
+      padding: 0.3rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: bold;
+    }
+    .status-expired { background: #e74c3c; color: white; }
+    .status-warning { background: #f39c12; color: #2c3e50; }
+    .status-active { background: rgba(255,255,255,0.15); }
+
+    /* Contenu principal */
+    .main-content {
+      display: none;
+    }
+
+    .main-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+    .main-header h1 {
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .badge-suite {
+      background: rgba(255,255,255,0.2);
+      border-radius: 50px;
+      padding: 0.2rem 1rem;
+      display: inline-block;
+      margin-top: 0.8rem;
+      font-size: 0.8rem;
+    }
+
+    /* Dashboard Stats */
+    .dashboard-stats {
+      max-width: 1200px;
+      margin: -1.5rem auto 1.5rem;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 20px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+    }
+    .stat-number {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /* Grille des modules */
+    .modules-grid {
+      max-width: 1300px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+    .module-card {
+      background: white;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      border: 1px solid #e9ecef;
+    }
+    .module-card:hover {
+      transform: translateY(-6px);
+    }
+    .module-header {
+      padding: 1.2rem 1.5rem;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .module-header h3 {
+      font-size: 1.3rem;
+      margin: 0;
+    }
+    .module-body {
+      padding: 1.2rem 1.5rem;
+    }
+    .module-body p {
+      color: var(--gray-600);
+      font-size: 0.85rem;
+    }
+    .module-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid #f0f0f0;
+      text-align: center;
+    }
+    .btn-module {
+      background: var(--primary-light);
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .btn-module:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    /* Couleurs modules */
+    .mod1 .module-header { background: linear-gradient(135deg, #2c3e50, #1a252f); }
+    .mod2 .module-header { background: linear-gradient(135deg, #1e6f3f, #0f4a2a); }
+    .mod3 .module-header { background: linear-gradient(135deg, #e67e22, #b45f1b); }
+    .mod4 .module-header { background: linear-gradient(135deg, #c4450c, #9a3509); }
+    .mod5 .module-header { background: linear-gradient(135deg, #2c5282, #1a365d); }
+    .mod6 .module-header { background: linear-gradient(135deg, #0e4d3b, #09352a); }
+    /* Module 8 : teal */
+    .mod8 .module-header { background: linear-gradient(135deg, #0f766e, #0d5c56); }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      overflow-y: auto;
+    }
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: white;
+      width: 95%;
+      max-width: 1300px;
+      border-radius: 32px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--gray-300);
+    }
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 1.8rem;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 0;
+      height: 80vh;
+    }
+    .iframe-loader {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Sélecteur secteur */
+    .sector-selector {
+      background: white;
+      border-radius: 28px;
+      padding: 1.5rem;
+      margin: 1rem auto;
+      max-width: 600px;
+      text-align: center;
+    }
+    .sector-selector select {
+      width: 100%;
+      padding: 0.8rem;
+      border-radius: 12px;
+      border: 1px solid var(--gray-300);
+      margin: 1rem 0;
+      font-size: 1rem;
+    }
+    .sector-selector button {
+      background: var(--primary);
+      color: white;
+      padding: 0.8rem 2rem;
+      border: none;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--gray-600);
+    }
+
+    @media (max-width: 700px) {
+      .main-header h1 { font-size: 1.4rem; }
+      .modules-grid { grid-template-columns: 1fr; }
+      .modal-body { height: 70vh; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PAGE DE LOGIN -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">🏪🔒</div>
+    <h2>Opérateur Local™</h2>
+    <p>Espace réservé aux commerçants accompagnés</p>
+    <input type="text" id="memberCodeInput" class="login-input" maxlength="12" placeholder="CODE" autocomplete="off">
+    <button class="login-btn" onclick="verifierAcces()">🔑 ACCÉDER À MA SUITE</button>
+    <div id="loginError" class="login-error"></div>
+    <div class="login-info">
+      <strong>📌 Code membre</strong><br>
+      Chaque commerçant accompagné reçoit un code unique.<br>
+      Contactez Opérateur Local pour obtenir le vôtre.
+    </div>
+  </div>
+</div>
+
+<!-- SECTEUR SELECTOR (si pas encore choisi) -->
+<div id="sectorSelector" class="sector-selector" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; z-index:3000;">
+  <h3>🏢 Choisissez votre secteur d'activité</h3>
+  <p>Pour personnaliser vos outils</p>
+  <select id="sectorSelect">
+    <option value="friperie">👕 Friperie (vêtements/chaussures d'occasion)</option>
+    <option value="boutique">🏪 Boutique de quartier / produits de base</option>
+    <option value="reseaux">📱 Gestion des réseaux sociaux</option>
+    <option value="ecommerce">🛒 E-commerce / livraison à domicile</option>
+    <option value="contenu">🎬 Création de contenu digital</option>
+    <option value="telephones">📱 Vente téléphones et accessoires</option>
+    <option value="mobilemoney">💸 Mobile Money / transfert d'argent</option>
+    <option value="couture">🧵 Atelier de couture</option>
+    <option value="pressing">👔 Pressing</option>
+    <option value="restaurant">🍔 Restaurant rapide / Fast food</option>
+    <option value="taximoto">🏍️ Taxi moto</option>
+    <option value="boissons">🥤 Boissons maison (bissap, yaourt, gingembre)</option>
+    <option value="gateaux">🍰 Gâteaux faits maison</option>
+    <option value="coiffure">💇 Salon de coiffure / beauté</option>
+    <option value="boulangerie">🥖 Boulangerie / pâtisserie</option>
+    <option value="charcuterie">🍖 Charcuterie / traiteur</option>
+    <option value="pharmacie">💊 Pharmacie / parapharmacie</option>
+    <option value="quincaillerie">🔧 Quincaillerie / matériaux</option>
+    <option value="librairie">📚 Librairie / papeterie</option>
+    <option value="informatique">💻 Informatique / réparation</option>
+    <option value="cours">🎓 Cours / formation / soutien scolaire</option>
+    <option value="esthetique">💅 Esthétique / soins corporels</option>
+    <option value="nettoyage">🧹 Nettoyage / hygiène</option>
+    <option value="transport">🚚 Transport / logistique</option>
+    <option value="agriculture">🌽 Agriculture / produits frais</option>
+    <option value="batiment">🏗️ Bâtiment / construction</option>
+    <option value="hotellerie">🏨 Hôtellerie / logement</option>
+    <option value="evenementiel">🎉 Événementiel / décoration</option>
+    <option value="elevage">🐕 Élevage / animaux</option>
+    <option value="sante">🏥 Santé / bien-être</option>
+  </select>
+  <button onclick="validerSecteur()">✅ Valider mon secteur</button>
+</div>
+
+<!-- CONTENU PRINCIPAL -->
+<div id="mainContent" class="main-content">
+
+  <div class="session-bar">
+    <span>👤 <span id="memberName">Commerçant</span></span>
+    <span class="member-badge">🔑 Code: <span id="memberCodeDisplay">------</span></span>
+    <span class="member-badge" id="expirationDisplay"></span>
+    <span class="sector-badge" id="sectorDisplay">Secteur: ---</span>
+    <button class="btn-logout" onclick="deconnecter()">🚪 Se déconnecter</button>
+  </div>
+
+  <div class="main-header">
+    <h1>🏪 Opérateur Local</h1>
+    <p>La suite complète pour gérer, fidéliser et développer votre commerce</p>
+    <div class="badge-suite">⭐ 7 modules · 28 outils · Export PDF · Sauvegarde locale</div>
+  </div>
+
+  <div class="dashboard-stats">
+    <div class="stat-card"><div class="stat-number">7</div><div class="stat-label">Modules actifs</div></div>
+    <div class="stat-card"><div class="stat-number">28</div><div class="stat-label">Outils web</div></div>
+    <div class="stat-card"><div class="stat-number" id="statsClients">0</div><div class="stat-label">Clients</div></div>
+    <div class="stat-card"><div class="stat-number" id="statsStock">0</div><div class="stat-label">Produits en stock</div></div>
+  </div>
+
+  <div class="modules-grid">
+    <div class="module-card mod1" data-module="1"><div class="module-header"><span>📊</span><h3>Module 1<br>Comptabilité</h3></div><div class="module-body"><p>Cahier de caisse, Mobile Money, séparation Pro/Perso.</p></div><div class="module-footer"><button class="btn-module" data-module="1">Ouvrir →</button></div></div>
+    <div class="module-card mod2" data-module="2"><div class="module-header"><span>📦</span><h3>Module 2<br>Gestion de stock</h3></div><div class="module-body"><p>Inventaire, FIFO, alertes seuils.</p></div><div class="module-footer"><button class="btn-module" data-module="2">Ouvrir →</button></div></div>
+    <div class="module-card mod3" data-module="3"><div class="module-header"><span>💰</span><h3>Module 3<br>Prix & Rentabilité</h3></div><div class="module-body"><p>Coût revient, marge, seuil rentabilité, KPI.</p></div><div class="module-footer"><button class="btn-module" data-module="3">Ouvrir →</button></div></div>
+    <div class="module-card mod4" data-module="4"><div class="module-header"><span>🤝</span><h3>Module 4<br>Fidélisation</h3></div><div class="module-body"><p>Base WhatsApp, relances, carte fidélité.</p></div><div class="module-footer"><button class="btn-module" data-module="4">Ouvrir →</button></div></div>
+    <div class="module-card mod5" data-module="5"><div class="module-header"><span>📋</span><h3>Module 5<br>Organisation</h3></div><div class="module-body"><p>Planning, fiches de poste, checklist qualité.</p></div><div class="module-footer"><button class="btn-module" data-module="5">Ouvrir →</button></div></div>
+    <div class="module-card mod6" data-module="6"><div class="module-header"><span>🚀</span><h3>Module 6<br>Croissance</h3></div><div class="module-body"><p>Plan 6 mois, scoring expansion, guide e-commerce.</p></div><div class="module-footer"><button class="btn-module" data-module="6">Ouvrir →</button></div></div>
+    <!-- NOUVEAU MODULE 8 -->
+    <div class="module-card mod8" data-module="8"><div class="module-header"><span>💰</span><h3>Module 8<br>Trésorerie & Marge</h3></div><div class="module-body"><p>Calculateur import, trésorerie, niche, fidélisation, audit.</p></div><div class="module-footer"><button class="btn-module" data-module="8">Ouvrir →</button></div></div>
+  </div>
+
+  <footer>© Opérateur Local – Données locales sécurisées</footer>
+</div>
+
+<!-- MODAL -->
+<div id="moduleModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header"><h2 id="modalTitle">Module</h2><button class="close-modal" id="closeModalBtn">&times;</button></div>
+    <div class="modal-body"><iframe id="moduleFrame" class="iframe-loader"></iframe></div>
+  </div>
+</div>
+
+<script>
+  // ========== LISTE DES SECTEURS ==========
+  const SECTEURS = {
+    "friperie": "👕 Friperie",
+    "boutique": "🏪 Boutique de quartier",
+    "reseaux": "📱 Réseaux sociaux",
+    "ecommerce": "🛒 E-commerce",
+    "contenu": "🎬 Création de contenu",
+    "telephones": "📱 Téléphones",
+    "mobilemoney": "💸 Mobile Money",
+    "couture": "🧵 Couture",
+    "pressing": "👔 Pressing",
+    "restaurant": "🍔 Fast food",
+    "taximoto": "🏍️ Taxi moto",
+    "boissons": "🥤 Boissons maison",
+    "gateaux": "🍰 Gâteaux maison",
+    "coiffure": "💇 Coiffure/beauté",
+    "boulangerie": "🥖 Boulangerie",
+    "charcuterie": "🍖 Charcuterie",
+    "pharmacie": "💊 Pharmacie",
+    "quincaillerie": "🔧 Quincaillerie",
+    "librairie": "📚 Librairie",
+    "informatique": "💻 Informatique",
+    "cours": "🎓 Cours/formation",
+    "esthetique": "💅 Esthétique",
+    "nettoyage": "🧹 Nettoyage",
+    "transport": "🚚 Transport",
+    "agriculture": "🌽 Agriculture",
+    "batiment": "🏗️ Bâtiment",
+    "hotellerie": "🏨 Hôtellerie",
+    "evenementiel": "🎉 Événementiel",
+    "elevage": "🐕 Élevage",
+    "sante": "🏥 Santé"
+  };
+
+  // ========== SESSIONS UNIQUES ==========
+  let sessionsActives = JSON.parse(localStorage.getItem('op_sessions_actives')) || {};
+
+  function enregistrerSession(code, sessionId) {
+    sessionsActives[code] = { sessionId: sessionId, timestamp: Date.now() };
+    localStorage.setItem('op_sessions_actives', JSON.stringify(sessionsActives));
+  }
+
+  function verifierSessionUnique(code, sessionId) {
+    const session = sessionsActives[code];
+    if (session && session.sessionId !== sessionId) return false;
+    return true;
+  }
+
+  function libererSession(code) {
+    delete sessionsActives[code];
+    localStorage.setItem('op_sessions_actives', JSON.stringify(sessionsActives));
+  }
+
+  // ========== GESTION DES MEMBRES ==========
+  const ADMIN_CODE = "-#9ad0pk@5";
+  
+  function calculerDateExpiration(jours) {
+    const date = new Date();
+    date.setDate(date.getDate() + jours);
+    return date.toISOString().split('T')[0];
+  }
+  
+  let MEMBRES_AUTORISES = JSON.parse(localStorage.getItem('op_membres_securise')) || {
+    "A2aa9#": { nom: "Boutique Test Démo", actif: true, dateCreation: "2026-05-01", dateExpiration: "2026-06-01", forfait: "30 jours", secteur: null },
+    "B7cde$": { nom: "Boutique Éclat d'Or", actif: true, dateCreation: "2026-05-01", dateExpiration: "2026-07-01", forfait: "60 jours", secteur: null },
+    "C3fgh&": { nom: "Marché Central - Fatou", actif: true, dateCreation: "2026-05-01", dateExpiration: "2026-08-01", forfait: "90 jours", secteur: null },
+    "D9ijk*": { nom: "Alimentation Moderne", actif: true, dateCreation: "2026-05-01", dateExpiration: "2027-05-01", forfait: "1 an", secteur: null },
+    "E5lmn@": { nom: "Chez Amina Diallo", actif: true, dateCreation: "2026-05-01", dateExpiration: "2026-06-15", forfait: "45 jours", secteur: null },
+    "F7opq!": { nom: "Nouveau Commerce", actif: true, dateCreation: "2026-05-01", dateExpiration: "2026-06-30", forfait: "60 jours", secteur: null }
+  };
+  
+  const SESSION_KEY = "op_local_session";
+  let sessionIdCourant = null;
+  
+  function verifierExpirations() {
+    const aujourdhui = new Date().toISOString().split('T')[0];
+    let modified = false;
+    for(let [code, data] of Object.entries(MEMBRES_AUTORISES)) {
+      if (data.dateExpiration && data.actif && data.actifAuto !== false) {
+        if (data.dateExpiration < aujourdhui) {
+          data.actif = false;
+          modified = true;
+          libererSession(code);
+        }
+      }
+    }
+    if (modified) sauvegarderMembres();
+  }
+  
+  function sauvegarderMembres() {
+    localStorage.setItem('op_membres_securise', JSON.stringify(MEMBRES_AUTORISES));
+  }
+  
+  function getStatutExpiration(dateExpiration) {
+    const aujourdhui = new Date().toISOString().split('T')[0];
+    if (dateExpiration < aujourdhui) return { status: 'expired', text: '❌ Expiré', class: 'status-expired' };
+    const expDate = new Date(dateExpiration);
+    const today = new Date();
+    const diffDays = Math.ceil((expDate - today) / (1000 * 3600 * 24));
+    if (diffDays <= 7) return { status: 'warning', text: `⚠️ Expire dans ${diffDays}j`, class: 'status-warning' };
+    return { status: 'active', text: `✅ Valable jusqu'au ${dateExpiration}`, class: 'status-active' };
+  }
+  
+  function demarrerSession(code, nom) {
+    sessionIdCourant = Date.now().toString() + Math.random().toString(36);
+    const session = { code: code, nom: nom, sessionId: sessionIdCourant, expires: Date.now() + (30 * 24 * 3600 * 1000) };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    enregistrerSession(code, sessionIdCourant);
+    return sessionIdCourant;
+  }
+  
+  function verifierSession() {
+    // 🔁 RECHARGEMENT CRITIQUE : synchroniser les membres depuis localStorage (évite les incohérences cross-onglets)
+    MEMBRES_AUTORISES = JSON.parse(localStorage.getItem('op_membres_securise')) || {};
+    verifierExpirations();
+    const sessionData = localStorage.getItem(SESSION_KEY);
+    if (sessionData) {
+      try {
+        const session = JSON.parse(sessionData);
+        if (session.expires > Date.now() && MEMBRES_AUTORISES[session.code] && MEMBRES_AUTORISES[session.code].actif) {
+          if (!verifierSessionUnique(session.code, session.sessionId)) {
+            localStorage.removeItem(SESSION_KEY);
+            alert("⚠️ Ce code est utilisé ailleurs. Vous avez été déconnecté.");
+            location.reload();
+            return false;
+          }
+          sessionIdCourant = session.sessionId;
+          document.getElementById('loginOverlay').style.display = 'none';
+          document.getElementById('mainContent').style.display = 'block';
+          document.getElementById('memberName').innerText = MEMBRES_AUTORISES[session.code].nom;
+          document.getElementById('memberCodeDisplay').innerText = session.code;
+          const expiration = getStatutExpiration(MEMBRES_AUTORISES[session.code].dateExpiration);
+          const expElement = document.getElementById('expirationDisplay');
+          expElement.innerHTML = expiration.text;
+          expElement.className = `member-badge ${expiration.class}`;
+          
+          const secteur = MEMBRES_AUTORISES[session.code].secteur;
+          if (secteur && SECTEURS[secteur]) {
+            document.getElementById('sectorDisplay').innerHTML = `🏢 ${SECTEURS[secteur]}`;
+          } else {
+            document.getElementById('sectorDisplay').innerHTML = `⚠️ Secteur non défini`;
+          }
+          
+          return true;
+        }
+      } catch(e) {}
+    }
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('mainContent').style.display = 'none';
+    return false;
+  }
+  
+  function verifierAcces() {
+    const code = document.getElementById('memberCodeInput').value.trim();
+    const errorDiv = document.getElementById('loginError');
+    
+    // REDIRECTION ADMIN VERS MODULE7.HTML
+    if (code === ADMIN_CODE) {
+      localStorage.setItem('op_admin_session', JSON.stringify({
+        code: ADMIN_CODE,
+        timestamp: Date.now(),
+        expires: Date.now() + (8 * 3600 * 1000)
+      }));
+      window.location.href = 'module7.html';
+      return;
+    }
+    
+    const membre = MEMBRES_AUTORISES[code];
+    if (membre && membre.actif) {
+      if (sessionsActives[code]) {
+        errorDiv.innerText = "❌ Ce code est déjà utilisé sur un autre appareil. Déconnexion en cours...";
+        errorDiv.style.display = 'block';
+        libererSession(code);
+        setTimeout(() => { verifierAcces(); }, 1500);
+        return;
+      }
+      
+      demarrerSession(code, membre.nom);
+      errorDiv.style.display = 'none';
+      
+      if (!membre.secteur) {
+        afficherSecteurSelector(code);
+      } else {
+        verifierSession();
+      }
+    } else if (membre && !membre.actif && membre.dateExpiration) {
+      errorDiv.innerText = `❌ Code expiré depuis le ${membre.dateExpiration}. Contactez Opérateur Local pour renouveler.`;
+      errorDiv.style.display = 'block';
+    } else {
+      errorDiv.innerText = "❌ Code membre invalide. Contactez Opérateur Local.";
+      errorDiv.style.display = 'block';
+    }
+  }
+  
+  function afficherSecteurSelector(code) {
+    document.getElementById('loginOverlay').style.display = 'none';
+    const selector = document.getElementById('sectorSelector');
+    selector.style.display = 'block';
+    
+    window.validerSecteur = function() {
+      const secteur = document.getElementById('sectorSelect').value;
+      if (secteur) {
+        MEMBRES_AUTORISES[code].secteur = secteur;
+        sauvegarderMembres();
+        selector.style.display = 'none';
+        verifierSession();
+      }
+    };
+  }
+  
+  function deconnecter() {
+    const sessionData = localStorage.getItem(SESSION_KEY);
+    if (sessionData) {
+      const session = JSON.parse(sessionData);
+      libererSession(session.code);
+    }
+    localStorage.removeItem(SESSION_KEY);
+    verifierSession();
+    document.getElementById('memberCodeInput').value = '';
+  }
+  
+  // ========== OUVERTURE DES MODULES ==========
+  function openModule(moduleId) {
+    const fichiers = {1:'module1.html',2:'module2.html',3:'module3.html',4:'module4.html',5:'module5.html',6:'module6.html',7:'module7.html',8:'module8.html'};
+    const titres = {1:'Comptabilité',2:'Gestion de stock',3:'Prix & Rentabilité',4:'Fidélisation',5:'Organisation',6:'Croissance',7:'Supervision globale',8:'Trésorerie & Marge'};
+    document.getElementById('modalTitle').innerHTML = `Module ${moduleId} – ${titres[moduleId]}`;
+    document.getElementById('moduleFrame').src = fichiers[moduleId];
+    document.getElementById('moduleModal').classList.add('active');
+  }
+  
+  function updateDashboardStats() {
+    try {
+      // Clients depuis module4 (module4_clients)
+      let clients = JSON.parse(localStorage.getItem('module4_clients'))?.length || 0;
+      // Produits en stock depuis module2 (module2_stock)
+      let produits = JSON.parse(localStorage.getItem('module2_stock'))?.length || 0;
+      document.getElementById('statsClients').innerText = clients;
+      document.getElementById('statsStock').innerText = produits;
+    } catch(e) {}
+  }
+  
+  // ========== INITIALISATION ==========
+  verifierExpirations();
+  sauvegarderMembres();
+  verifierSession();
+  setInterval(updateDashboardStats, 3000);
+  setInterval(() => { if(!verifierSession()) location.reload(); }, 30000);
+  
+  // Gestion du clic sur les boutons des modules (existants + nouveau)
+  document.querySelectorAll('.btn-module').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const moduleId = btn.closest('.module-card').getAttribute('data-module');
+      openModule(moduleId);
+    });
+  });
+  
+  const modal = document.getElementById('moduleModal');
+  const closeBtn = document.getElementById('closeModalBtn');
+  const iframe = document.getElementById('moduleFrame');
+  closeBtn.addEventListener('click', () => { modal.classList.remove('active'); setTimeout(() => { iframe.src = 'about:blank'; }, 100); });
+  modal.addEventListener('click', (e) => { if(e.target === modal) { modal.classList.remove('active'); setTimeout(() => { iframe.src = 'about:blank'; }, 100); } });
+  document.getElementById('memberCodeInput')?.addEventListener('keypress', (e) => { if(e.key === 'Enter') verifierAcces(); });
+</script>
+</body>
+</html>
